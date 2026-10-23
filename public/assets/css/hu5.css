@@ -1,0 +1,162 @@
+/* revision HU5 */
+
+.table-panel {
+  padding:0;
+  overflow:hidden
+}
+
+.tfc-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:10px
+}
+
+.tfc-table th,.tfc-table td {
+  text-align:left;
+  padding:12px 14px;
+  border-bottom:1px solid #edf0ed
+}
+
+.tfc-table th {
+  font-size:8px;
+  text-transform:uppercase;
+  color:var(--muted);
+  background:#f8f9f7;
+  letter-spacing:.4px
+}
+
+.tfc-table td b,.tfc-table td small {
+  display:block
+}
+
+.tfc-table td small {
+  font-size:8px;
+  color:var(--muted);
+  margin-top:2px
+}
+
+.review-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 420px;
+  gap:15px
+}
+
+.comment-panel {
+  align-self:start
+}
+
+.comment-list {
+  display:grid;
+  gap:8px;
+  margin-bottom:13px
+}
+
+.comment {
+  background:#f7f8f6;
+  border:1px solid #e3e7e3;
+  padding:9px
+}
+
+.comment.advisor {
+  background:#edf6f0;
+  border-color:#c9ded0
+}
+
+.comment p {
+  font-size:9px;
+  line-height:1.5;
+  margin:0
+}
+
+.comment-meta {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:5px
+}
+
+.comment-meta b,.comment-meta span {
+  font-size:8px
+}
+
+.comment-meta span {
+  color:var(--muted)
+}
+
+.comment-list.compact {
+  margin-top:10px
+}
+
+.review-actions {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  margin-top:12px
+}
+
+.feedback-list,.version-list {
+  display:grid;
+  gap:10px
+}
+
+.feedback-card,.version-card {
+  padding:16px
+}
+
+.feedback-head,.version-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:15px
+}
+
+.feedback-head h3 {
+  font-family:Georgia,serif;
+  font-size:17px;
+  margin:3px 0
+}
+
+.feedback-main {
+  background:#fff8ea;
+  border-left:3px solid #d3a14c;
+  padding:9px;
+  font-size:10px
+}
+
+.feedback-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  border-top:1px solid #edf0ed;
+  padding-top:10px
+}
+
+.reply-box {
+  display:flex;
+  gap:6px;
+  min-width:45%
+}
+
+.reply-box input {
+  margin:0
+}
+
+.version-head b,.version-head small {
+  display:block
+}
+
+.version-head b {
+  font-size:13px
+}
+
+.version-head small {
+  font-size:8px;
+  color:var(--muted);
+  margin-top:3px
+}
+
+.version-card>p {
+  font-size:10px;
+  color:#4f5953
+}

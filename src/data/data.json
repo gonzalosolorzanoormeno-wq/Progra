@@ -1,0 +1,928 @@
+{
+  "semester": "2026-2",
+  "careers": [
+    {
+      "id": 1,
+      "name": "Ingeniería de Sistemas"
+    },
+    {
+      "id": 2,
+      "name": "Ingeniería Industrial"
+    },
+    {
+      "id": 3,
+      "name": "Ingeniería Civil"
+    }
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Ingeniería de Sistemas"
+    },
+    {
+      "id": 2,
+      "name": "Ingeniería Industrial"
+    },
+    {
+      "id": 3,
+      "name": "Estudios Generales"
+    }
+  ],
+  "academic_degrees": [
+    "Ingeniero",
+    "Magíster",
+    "Doctor",
+    "Doctora"
+  ],
+  "research_lines": [
+    {
+      "id": 1,
+      "name": "Ciencia de datos aplicada"
+    },
+    {
+      "id": 2,
+      "name": "Innovación educativa"
+    },
+    {
+      "id": 3,
+      "name": "Automatización y control"
+    },
+    {
+      "id": 4,
+      "name": "Gestión de operaciones"
+    },
+    {
+      "id": 5,
+      "name": "Sostenibilidad urbana"
+    },
+    {
+      "id": 6,
+      "name": "Ingeniería de software"
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "email": "jorge.tapia@aloe.ulima.edu.pe",
+      "password": "Demo123*",
+      "role": "student",
+      "active": true,
+      "student_id": 1,
+      "advisor_id": null
+    },
+    {
+      "id": 2,
+      "email": "rosa.quispe@aloe.ulima.edu.pe",
+      "password": "Demo123*",
+      "role": "student",
+      "active": true,
+      "student_id": 3,
+      "advisor_id": null
+    },
+    {
+      "id": 3,
+      "email": "nuevo.alumno@aloe.ulima.edu.pe",
+      "password": "Demo123*",
+      "role": "student",
+      "active": true,
+      "student_id": 6,
+      "advisor_id": null
+    },
+    {
+      "id": 4,
+      "email": "mquispe@ulima.edu.pe",
+      "password": "Demo123*",
+      "role": "advisor",
+      "active": true,
+      "student_id": null,
+      "advisor_id": 1
+    },
+    {
+      "id": 5,
+      "email": "achavez@ulima.edu.pe",
+      "password": "Demo123*",
+      "role": "advisor",
+      "active": true,
+      "student_id": null,
+      "advisor_id": 2
+    },
+    {
+      "id": 6,
+      "email": "coordinador@ulima.edu.pe",
+      "password": "Demo123*",
+      "role": "coordinator",
+      "active": true,
+      "student_id": null,
+      "advisor_id": null,
+      "names": "Coordinador",
+      "last_names": "de demostración"
+    }
+  ],
+  "students": [
+    {
+      "id": 1,
+      "code": "202311057",
+      "names": "Jorge Tapia",
+      "last_names": "Salcedo",
+      "email": "jorge.tapia@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 6,
+      "semester": "2026-2"
+    },
+    {
+      "id": 2,
+      "code": "202310984",
+      "names": "Andrea López",
+      "last_names": "Lazo",
+      "email": "andrea.lopez@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 7,
+      "semester": "2026-2"
+    },
+    {
+      "id": 3,
+      "code": "202311214",
+      "names": "Rosa Elena",
+      "last_names": "Quispe Mendoza",
+      "email": "rosa.quispe@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 7,
+      "semester": "2026-2"
+    },
+    {
+      "id": 4,
+      "code": "202310954",
+      "names": "Diego Alonso",
+      "last_names": "Ramírez Puente",
+      "email": "diego.ramirez@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 8,
+      "semester": "2026-2"
+    },
+    {
+      "id": 5,
+      "code": "202310821",
+      "names": "Mariana",
+      "last_names": "Torres Castillo",
+      "email": "mariana.torres@aloe.ulima.edu.pe",
+      "career_id": 2,
+      "cycle": 8,
+      "semester": "2026-2"
+    },
+    {
+      "id": 6,
+      "code": "202411002",
+      "names": "Nuevo",
+      "last_names": "Alumno Demo",
+      "email": "nuevo.alumno@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 6,
+      "semester": "2026-2"
+    },
+    {
+      "id": 7,
+      "code": "202311500",
+      "names": "Bruno",
+      "last_names": "Mejía Palomino",
+      "email": "bruno.mejia@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 7,
+      "semester": "2026-2"
+    },
+    {
+      "id": 8,
+      "code": "202311611",
+      "names": "Lucía",
+      "last_names": "Fernández Soto",
+      "email": "lucia.fernandez@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 7,
+      "semester": "2026-2"
+    },
+    {
+      "id": 9,
+      "code": "202210701",
+      "names": "Carlos",
+      "last_names": "Paredes Núñez",
+      "email": "carlos.paredes@aloe.ulima.edu.pe",
+      "career_id": 1,
+      "cycle": 9,
+      "semester": "2026-2"
+    },
+    {
+      "id": 10,
+      "code": "202210755",
+      "names": "Valeria",
+      "last_names": "Ramos León",
+      "email": "valeria.ramos@aloe.ulima.edu.pe",
+      "career_id": 2,
+      "cycle": 9,
+      "semester": "2026-2"
+    }
+  ],
+  "advisors": [
+    {
+      "id": 1,
+      "names": "Mariela",
+      "last_names": "Quispe Ramos",
+      "email": "mquispe@ulima.edu.pe",
+      "academic_degree": "Doctora",
+      "department_id": 1,
+      "experience": "Doce años como docente e investigadora en analítica educativa. Ha asesorado trabajos de fin de carrera, con publicaciones sobre predicción de rendimiento académico y minería de datos en plataformas virtuales.",
+      "max_capacity": 6,
+      "research_line_ids": [
+        1,
+        2,
+        3
+      ],
+      "metrics": {
+        "total_advised": 34,
+        "completed": 29,
+        "review_time": "2.4 días",
+        "jury_count": 11
+      }
+    },
+    {
+      "id": 2,
+      "names": "Andrés",
+      "last_names": "Chávez Huamaní",
+      "email": "achavez@ulima.edu.pe",
+      "academic_degree": "Magíster",
+      "department_id": 1,
+      "experience": "Especialista en automatización y control con experiencia en proyectos de software aplicado a procesos industriales.",
+      "max_capacity": 6,
+      "research_line_ids": [
+        3,
+        6
+      ],
+      "metrics": {
+        "total_advised": 18,
+        "completed": 14,
+        "review_time": "3.1 días",
+        "jury_count": 5
+      }
+    },
+    {
+      "id": 3,
+      "names": "Pedro",
+      "last_names": "Salazar Huamán",
+      "email": "psalazar@ulima.edu.pe",
+      "academic_degree": "Doctor",
+      "department_id": 1,
+      "experience": "Investigador en sistemas inteligentes, ingeniería de software y transformación digital.",
+      "max_capacity": 5,
+      "research_line_ids": [
+        1,
+        6
+      ],
+      "metrics": {
+        "total_advised": 23,
+        "completed": 18,
+        "review_time": "2.8 días",
+        "jury_count": 8
+      }
+    },
+    {
+      "id": 4,
+      "names": "Sandra",
+      "last_names": "Bustamante Ríos",
+      "email": "sbustamante@ulima.edu.pe",
+      "academic_degree": "Magíster",
+      "department_id": 2,
+      "experience": "Docente con experiencia en automatización, mejora de procesos y sostenibilidad en organizaciones.",
+      "max_capacity": 4,
+      "research_line_ids": [
+        3,
+        4,
+        5
+      ],
+      "metrics": {
+        "total_advised": 16,
+        "completed": 13,
+        "review_time": "3.4 días",
+        "jury_count": 6
+      }
+    },
+    {
+      "id": 5,
+      "names": "Luis Fernando",
+      "last_names": "Ocampo Salas",
+      "email": "locampo@ulima.edu.pe",
+      "academic_degree": "Ingeniero",
+      "department_id": 3,
+      "experience": "Especialista en innovación educativa y sostenibilidad urbana.",
+      "max_capacity": 1,
+      "research_line_ids": [
+        2,
+        4,
+        5
+      ],
+      "metrics": {
+        "total_advised": 11,
+        "completed": 8,
+        "review_time": "4.0 días",
+        "jury_count": 3
+      }
+    },
+    {
+      "id": 6,
+      "names": "Gabriela",
+      "last_names": "Torres Anchante",
+      "email": "gtorres@ulima.edu.pe",
+      "academic_degree": "Doctora",
+      "department_id": 2,
+      "experience": "Investigadora en sostenibilidad urbana, procesos y optimización de operaciones.",
+      "max_capacity": 6,
+      "research_line_ids": [
+        4,
+        5
+      ],
+      "metrics": {
+        "total_advised": 20,
+        "completed": 17,
+        "review_time": "2.9 días",
+        "jury_count": 7
+      }
+    },
+    {
+      "id": 7,
+      "names": "Héctor",
+      "last_names": "Mendoza Cáceres",
+      "email": "hmendoza@ulima.edu.pe",
+      "academic_degree": "Magíster",
+      "department_id": 1,
+      "experience": "Especialista en arquitectura de software, calidad y desarrollo de aplicaciones empresariales.",
+      "max_capacity": 6,
+      "research_line_ids": [
+        1,
+        6
+      ],
+      "metrics": {
+        "total_advised": 15,
+        "completed": 12,
+        "review_time": "3.0 días",
+        "jury_count": 4
+      }
+    }
+  ],
+  "final_projects": [
+    {
+      "id": 1,
+      "code": "TFC-2026-2-091",
+      "title": "Automatización del control de calidad en líneas de envasado de conservas",
+      "summary": "Sistema web para automatizar el control de calidad de una línea de envasado mediante indicadores y alertas.",
+      "objectives": "Automatizar el registro de controles, detectar desviaciones y generar indicadores que apoyen la toma de decisiones.",
+      "keywords": [
+        "automatización",
+        "control de calidad",
+        "conservas"
+      ],
+      "research_line_id": 3,
+      "status": "Propuesta",
+      "status_reason": "",
+      "responsible_student_id": 1,
+      "created_at": "2026-09-01T10:00:00"
+    },
+    {
+      "id": 2,
+      "code": "TFC-2026-2-047",
+      "title": "Modelo predictivo de deserción en estudiantes de primer ciclo",
+      "summary": "Modelo de clasificación que estima el riesgo de deserción a partir de datos académicos y de asistencia.",
+      "objectives": "Construir y evaluar un modelo predictivo que permita identificar estudiantes con riesgo temprano de deserción.",
+      "keywords": [
+        "machine learning",
+        "deserción",
+        "analítica educativa"
+      ],
+      "research_line_id": 1,
+      "status": "En desarrollo",
+      "status_reason": "",
+      "responsible_student_id": 3,
+      "created_at": "2026-08-12T09:00:00"
+    },
+    {
+      "id": 3,
+      "code": "TFC-2026-2-052",
+      "title": "Plataforma de tutoría entre pares para cursos de matemática básica",
+      "summary": "Plataforma para conectar estudiantes y tutores pares y registrar sesiones de apoyo.",
+      "objectives": "Mejorar el acceso a tutorías y medir la participación de estudiantes en cursos de matemática básica.",
+      "keywords": [
+        "tutoría",
+        "educación",
+        "plataforma web"
+      ],
+      "research_line_id": 2,
+      "status": "En desarrollo",
+      "status_reason": "",
+      "responsible_student_id": 5,
+      "created_at": "2026-08-15T09:00:00"
+    },
+    {
+      "id": 4,
+      "code": "TFC-2026-2-033",
+      "title": "Clasificación automática de reclamos ciudadanos en municipalidades distritales",
+      "summary": "Clasificación automática de reclamos para priorizar la atención municipal.",
+      "objectives": "Aplicar técnicas de procesamiento de texto para categorizar reclamos y reducir tiempos de atención.",
+      "keywords": [
+        "NLP",
+        "municipalidades",
+        "reclamos"
+      ],
+      "research_line_id": 1,
+      "status": "Concluido",
+      "status_reason": "Entregables aprobados y trabajo listo para sustentación.",
+      "responsible_student_id": 2,
+      "created_at": "2026-07-20T09:00:00"
+    },
+    {
+      "id": 5,
+      "code": "TFC-2026-2-075",
+      "title": "Detección temprana de fallas en bombas de agua mediante señales de vibración",
+      "summary": "Monitoreo predictivo para detectar fallas en bombas de agua mediante análisis de vibraciones.",
+      "objectives": "Detectar patrones asociados a fallas y proponer alertas tempranas para mantenimiento.",
+      "keywords": [
+        "vibraciones",
+        "mantenimiento predictivo",
+        "series de tiempo"
+      ],
+      "research_line_id": 3,
+      "status": "Propuesta",
+      "status_reason": "",
+      "responsible_student_id": 7,
+      "created_at": "2026-09-20T09:00:00"
+    },
+    {
+      "id": 6,
+      "code": "TFC-2026-2-082",
+      "title": "Tablero de indicadores de asistencia para colegios públicos de Lima Sur",
+      "summary": "Tablero web para seguimiento de asistencia escolar.",
+      "objectives": "Consolidar indicadores y alertas de asistencia para apoyar la gestión directiva.",
+      "keywords": [
+        "BI",
+        "asistencia",
+        "educación"
+      ],
+      "research_line_id": 1,
+      "status": "Propuesta",
+      "status_reason": "",
+      "responsible_student_id": 8,
+      "created_at": "2026-09-22T09:00:00"
+    },
+    {
+      "id": 7,
+      "code": "TFC-2026-2-101",
+      "title": "Sistema de recomendación de recursos académicos",
+      "summary": "Sistema de recomendación para recursos académicos.",
+      "objectives": "Personalizar recursos para estudiantes.",
+      "keywords": [
+        "recomendación",
+        "educación"
+      ],
+      "research_line_id": 2,
+      "status": "En desarrollo",
+      "status_reason": "",
+      "responsible_student_id": 9,
+      "created_at": "2026-08-10T09:00:00"
+    },
+    {
+      "id": 8,
+      "code": "TFC-2026-2-104",
+      "title": "Optimización de rutas de reparto para comercios",
+      "summary": "Optimización de rutas urbanas de reparto.",
+      "objectives": "Reducir tiempos y distancias de reparto.",
+      "keywords": [
+        "optimización",
+        "rutas"
+      ],
+      "research_line_id": 4,
+      "status": "En desarrollo",
+      "status_reason": "",
+      "responsible_student_id": 10,
+      "created_at": "2026-08-11T09:00:00"
+    }
+  ],
+  "project_members": [
+    {
+      "id": 1,
+      "final_project_id": 1,
+      "student_id": 1,
+      "responsible": true
+    },
+    {
+      "id": 2,
+      "final_project_id": 1,
+      "student_id": 2,
+      "responsible": false
+    },
+    {
+      "id": 3,
+      "final_project_id": 2,
+      "student_id": 3,
+      "responsible": true
+    },
+    {
+      "id": 4,
+      "final_project_id": 2,
+      "student_id": 4,
+      "responsible": false
+    },
+    {
+      "id": 5,
+      "final_project_id": 3,
+      "student_id": 5,
+      "responsible": true
+    },
+    {
+      "id": 6,
+      "final_project_id": 4,
+      "student_id": 2,
+      "responsible": true
+    },
+    {
+      "id": 7,
+      "final_project_id": 5,
+      "student_id": 7,
+      "responsible": true
+    },
+    {
+      "id": 8,
+      "final_project_id": 6,
+      "student_id": 8,
+      "responsible": true
+    },
+    {
+      "id": 9,
+      "final_project_id": 7,
+      "student_id": 9,
+      "responsible": true
+    },
+    {
+      "id": 10,
+      "final_project_id": 8,
+      "student_id": 10,
+      "responsible": true
+    }
+  ],
+  "advisor_requests": [
+    {
+      "id": 1,
+      "final_project_id": 5,
+      "advisor_id": 1,
+      "requested_by_student_id": 7,
+      "message": "Su trabajo sobre analítica predictiva se alinea con la metodología que estamos usando. Contamos con registros de vibración de la planta de Lurín.",
+      "status": "Pendiente",
+      "response_reason": "",
+      "requested_at": "2026-10-10T09:30:00",
+      "answered_at": null
+    },
+    {
+      "id": 2,
+      "final_project_id": 6,
+      "advisor_id": 1,
+      "requested_by_student_id": 8,
+      "message": "Trabajo con una institución educativa y necesito orientación metodológica para validar los indicadores con los directores de los colegios.",
+      "status": "Pendiente",
+      "response_reason": "",
+      "requested_at": "2026-10-09T15:10:00",
+      "answered_at": null
+    }
+  ],
+  "advisorships": [
+    {
+      "id": 1,
+      "final_project_id": 2,
+      "advisor_id": 1,
+      "advisor_request_id": null,
+      "start_date": "2026-08-20T10:00:00",
+      "end_date": null,
+      "end_reason": ""
+    },
+    {
+      "id": 2,
+      "final_project_id": 3,
+      "advisor_id": 1,
+      "advisor_request_id": null,
+      "start_date": "2026-08-25T10:00:00",
+      "end_date": null,
+      "end_reason": ""
+    },
+    {
+      "id": 3,
+      "final_project_id": 4,
+      "advisor_id": 1,
+      "advisor_request_id": null,
+      "start_date": "2026-07-15T10:00:00",
+      "end_date": "2026-09-25T10:00:00",
+      "end_reason": "Trabajo concluido."
+    },
+    {
+      "id": 4,
+      "final_project_id": 7,
+      "advisor_id": 1,
+      "advisor_request_id": null,
+      "start_date": "2026-08-28T10:00:00",
+      "end_date": null,
+      "end_reason": ""
+    },
+    {
+      "id": 5,
+      "final_project_id": 8,
+      "advisor_id": 5,
+      "advisor_request_id": null,
+      "start_date": "2026-08-22T10:00:00",
+      "end_date": null,
+      "end_reason": ""
+    }
+  ],
+  "delivery_plan_templates": [
+    {
+      "id": 1,
+      "name": "Plantilla estándar TFC 2026-2",
+      "items": [
+        {
+          "name": "Plan de investigación",
+          "description": "Planteamiento, antecedentes y plan de trabajo.",
+          "weight": 15,
+          "required": true
+        },
+        {
+          "name": "Marco teórico",
+          "description": "Fundamentos y revisión de literatura.",
+          "weight": 20,
+          "required": true
+        },
+        {
+          "name": "Diseño metodológico",
+          "description": "Método, variables, instrumentos y procedimiento.",
+          "weight": 20,
+          "required": true
+        },
+        {
+          "name": "Resultados preliminares",
+          "description": "Resultados parciales y análisis inicial.",
+          "weight": 20,
+          "required": true
+        },
+        {
+          "name": "Informe final",
+          "description": "Documento integrado listo para evaluación final.",
+          "weight": 25,
+          "required": true
+        }
+      ]
+    }
+  ],
+  "delivery_plans": [
+    {
+      "id": 1,
+      "final_project_id": 2,
+      "advisor_id": 1,
+      "template_id": 1,
+      "created_at": "2026-08-26T10:00:00"
+    },
+    {
+      "id": 2,
+      "final_project_id": 3,
+      "advisor_id": 1,
+      "template_id": 1,
+      "created_at": "2026-08-28T10:00:00"
+    }
+  ],
+  "deliverables": [
+    {
+      "id": 1,
+      "delivery_plan_id": 1,
+      "name": "Plan de investigación",
+      "description": "Planteamiento, antecedentes y plan de trabajo.",
+      "due_date": "2026-08-28",
+      "weight": 15,
+      "required": true,
+      "position": 1,
+      "status": "Aprobado"
+    },
+    {
+      "id": 2,
+      "delivery_plan_id": 1,
+      "name": "Marco teórico",
+      "description": "Fundamentos y revisión de literatura.",
+      "due_date": "2026-09-10",
+      "weight": 20,
+      "required": true,
+      "position": 2,
+      "status": "Aprobado"
+    },
+    {
+      "id": 3,
+      "delivery_plan_id": 1,
+      "name": "Diseño metodológico",
+      "description": "Método, variables, instrumentos y procedimiento.",
+      "due_date": "2026-09-28",
+      "weight": 20,
+      "required": true,
+      "position": 3,
+      "status": "Aprobado"
+    },
+    {
+      "id": 4,
+      "delivery_plan_id": 1,
+      "name": "Resultados preliminares",
+      "description": "Resultados parciales y análisis inicial.",
+      "due_date": "2026-10-08",
+      "weight": 20,
+      "required": true,
+      "position": 4,
+      "status": "Entregado con retraso"
+    },
+    {
+      "id": 5,
+      "delivery_plan_id": 1,
+      "name": "Informe final",
+      "description": "Documento integrado listo para evaluación final.",
+      "due_date": "2026-11-27",
+      "weight": 25,
+      "required": true,
+      "position": 5,
+      "status": "Pendiente"
+    },
+    {
+      "id": 6,
+      "delivery_plan_id": 2,
+      "name": "Plan de investigación",
+      "description": "Planteamiento, antecedentes y plan de trabajo.",
+      "due_date": "2026-08-30",
+      "weight": 15,
+      "required": true,
+      "position": 1,
+      "status": "Aprobado"
+    },
+    {
+      "id": 7,
+      "delivery_plan_id": 2,
+      "name": "Marco teórico",
+      "description": "Fundamentos y revisión de literatura.",
+      "due_date": "2026-09-15",
+      "weight": 20,
+      "required": true,
+      "position": 2,
+      "status": "Aprobado"
+    },
+    {
+      "id": 8,
+      "delivery_plan_id": 2,
+      "name": "Diseño metodológico",
+      "description": "Método, variables, instrumentos y procedimiento.",
+      "due_date": "2026-10-01",
+      "weight": 20,
+      "required": true,
+      "position": 3,
+      "status": "Entregado con retraso"
+    },
+    {
+      "id": 9,
+      "delivery_plan_id": 2,
+      "name": "Resultados preliminares",
+      "description": "Resultados parciales y análisis inicial.",
+      "due_date": "2026-10-20",
+      "weight": 20,
+      "required": true,
+      "position": 4,
+      "status": "Pendiente"
+    },
+    {
+      "id": 10,
+      "delivery_plan_id": 2,
+      "name": "Informe final",
+      "description": "Documento integrado listo para evaluación final.",
+      "due_date": "2026-11-28",
+      "weight": 25,
+      "required": true,
+      "position": 5,
+      "status": "Pendiente"
+    }
+  ],
+  "advances": [
+    {
+      "id": 1,
+      "deliverable_id": 1,
+      "student_id": 3,
+      "version_number": 1,
+      "document_url": "https://drive.google.com/demo/plan-investigacion-v1",
+      "description": "Primera versión del plan de investigación.",
+      "submitted_at": "2026-08-27T16:00:00"
+    },
+    {
+      "id": 2,
+      "deliverable_id": 2,
+      "student_id": 3,
+      "version_number": 1,
+      "document_url": "https://drive.google.com/demo/marco-v1",
+      "description": "Marco teórico inicial.",
+      "submitted_at": "2026-09-09T16:00:00"
+    },
+    {
+      "id": 3,
+      "deliverable_id": 3,
+      "student_id": 3,
+      "version_number": 1,
+      "document_url": "https://drive.google.com/demo/metodologia-v1",
+      "description": "Primera versión del diseño metodológico.",
+      "submitted_at": "2026-09-26T16:00:00"
+    },
+    {
+      "id": 4,
+      "deliverable_id": 4,
+      "student_id": 3,
+      "version_number": 1,
+      "document_url": "https://drive.google.com/demo/resultados-v1",
+      "description": "Resultados obtenidos con la primera corrida del modelo.",
+      "submitted_at": "2026-10-07T16:00:00"
+    },
+    {
+      "id": 5,
+      "deliverable_id": 4,
+      "student_id": 3,
+      "version_number": 2,
+      "document_url": "https://drive.google.com/demo/resultados-v2",
+      "description": "Se corrigieron tablas, métricas y discusión solicitadas por la asesora.",
+      "submitted_at": "2026-10-10T18:10:00"
+    },
+    {
+      "id": 6,
+      "deliverable_id": 8,
+      "student_id": 5,
+      "version_number": 1,
+      "document_url": "https://drive.google.com/demo/tutoria-metodo-v1",
+      "description": "Diseño metodológico de la plataforma de tutoría.",
+      "submitted_at": "2026-10-02T13:00:00"
+    }
+  ],
+  "advance_reviews": [
+    {
+      "id": 1,
+      "advance_id": 1,
+      "advisor_id": 1,
+      "result": "Aprobado",
+      "correction_instructions": "",
+      "reviewed_at": "2026-08-28T11:00:00"
+    },
+    {
+      "id": 2,
+      "advance_id": 2,
+      "advisor_id": 1,
+      "result": "Aprobado",
+      "correction_instructions": "",
+      "reviewed_at": "2026-09-10T10:00:00"
+    },
+    {
+      "id": 3,
+      "advance_id": 3,
+      "advisor_id": 1,
+      "result": "Aprobado",
+      "correction_instructions": "",
+      "reviewed_at": "2026-09-27T09:00:00"
+    },
+    {
+      "id": 4,
+      "advance_id": 4,
+      "advisor_id": 1,
+      "result": "Observado",
+      "correction_instructions": "Revisar la interpretación de la matriz de confusión y comparar los resultados con los antecedentes.",
+      "reviewed_at": "2026-10-08T11:30:00"
+    }
+  ],
+  "advance_comments": [
+    {
+      "id": 1,
+      "advance_id": 4,
+      "user_id": 4,
+      "parent_comment_id": null,
+      "content": "Falta justificar el tamaño de muestra y precisar la métrica de validación. Revisa también la definición operativa de abandono.",
+      "created_at": "2026-10-08T11:20:00"
+    },
+    {
+      "id": 2,
+      "advance_id": 4,
+      "user_id": 2,
+      "parent_comment_id": 1,
+      "content": "Gracias, profesora. Ajustaremos la definición y agregaremos el análisis de sensibilidad en la nueva versión.",
+      "created_at": "2026-10-08T13:05:00"
+    },
+    {
+      "id": 3,
+      "advance_id": 5,
+      "user_id": 2,
+      "parent_comment_id": null,
+      "content": "Adjuntamos la versión 2 con los cambios solicitados y una nueva sección de comparación de métricas.",
+      "created_at": "2026-10-10T18:15:00"
+    }
+  ],
+  "invitations": [
+    {
+      "id": 1,
+      "code": "COORD-2026-2",
+      "email": "nuevo.coordinador@ulima.edu.pe",
+      "role": "coordinator",
+      "used": false
+    }
+  ]
+}

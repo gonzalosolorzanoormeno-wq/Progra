@@ -1,0 +1,438 @@
+@startuml
+
+!define table(x) entity x << (T,#FFAAAA) >>
+!define primary_key(x) <b><color:red>x</color></b>
+!define foreign_key(x) <color:blue>x</color>
+
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam ranksep 70
+skinparam nodesep 50
+skinparam entityFontSize 10
+skinparam entityFontStyle bold
+skinparam entityBackgroundColor #FEFECE
+skinparam entityBorderColor #A80036
+
+' ============================================================
+' TEMA 10 - SEGUIMIENTO DE TRABAJOS DE FIN DE CARRERA
+' HU-1 A HU-5
+' Modelo revisado segun enunciado + mockups
+' ============================================================
+
+
+' =========================
+' HU-1 - CUENTA Y ACCESO
+' =========================
+
+entity "roles" as roles {
+  * id : INT
+  --
+  name : VARCHAR(30)
+}
+
+entity "users" as users {
+  * id : INT
+  --
+  email : VARCHAR(80)
+  password : VARCHAR(100)
+  reset_token : VARCHAR(100)
+  reset_token_expires : DATETIME
+  active : BOOLEAN
+  role_id : INT
+  created : DATETIME
+  updated : DATETIME
+}
+
+entity "careers" as careers {
+  * id : INT
+  --
+  name : VARCHAR(80)
+}
+
+entity "semesters" as semesters {
+  * id : INT
+  --
+  name : VARCHAR(20)
+  start_date : DATE
+  end_date : DATE
+  active : BOOLEAN
+}
+
+entity "departments" as departments {
+  * id : INT
+  --
+  name : VARCHAR(80)
+}
+
+entity "academic_degrees" as academic_degrees {
+  * id : INT
+  --
+  name : VARCHAR(60)
+}
+
+entity "students" as students {
+  * id : INT
+  --
+  code : VARCHAR(12)
+  names : VARCHAR(60)
+  last_names : VARCHAR(100)
+  cycle : INT
+  career_id : INT
+  semester_id : INT
+  user_id : INT
+  created : DATETIME
+  updated : DATETIME
+}
+
+entity "advisors" as advisors {
+  * id : INT
+  --
+  names : VARCHAR(60)
+  last_names : VARCHAR(100)
+  experience : TEXT
+  max_capacity : INT
+  academic_degree_id : INT
+  department_id : INT
+  user_id : INT
+  created : DATETIME
+  updated : DATETIME
+}
+
+entity "coordinators" as coordinators {
+  * id : INT
+  --
+  names : VARCHAR(60)
+  last_names : VARCHAR(100)
+  user_id : INT
+  created : DATETIME
+  updated : DATETIME
+}
+
+entity "invitations" as invitations {
+  * id : INT
+  --
+  email : VARCHAR(80)
+  token : VARCHAR(100)
+  expires_at : DATETIME
+  used : BOOLEAN
+  role_id : INT
+  created_by_user_id : INT
+  created : DATETIME
+}
+
+
+' =========================
+' HU-2 - REGISTRO DEL TRABAJO
+' =========================
+
+entity "research_lines" as research_lines {
+  * id : INT
+  --
+  name : VARCHAR(100)
+  description : TEXT
+}
+
+entity "project_statuses" as project_statuses {
+  * id : INT
+  --
+  name : VARCHAR(30)
+}
+
+entity "final_projects" as final_projects {
+  * id : INT
+  --
+  code : VARCHAR(25)
+  title : VARCHAR(160)
+  summary : TEXT
+  objectives : TEXT
+  is_draft : BOOLEAN
+  research_line_id : INT
+  status_id : INT
+  semester_id : INT
+  created : DATETIME
+  updated : DATETIME
+}
+
+entity "keywords" as keywords {
+  * id : INT
+  --
+  name : VARCHAR(50)
+}
+
+entity "final_projects_keywords" as final_projects_keywords {
+  * id : INT
+  --
+  final_project_id : INT
+  keyword_id : INT
+}
+
+entity "project_members" as project_members {
+  * id : INT
+  --
+  final_project_id : INT
+  student_id : INT
+  is_responsible : BOOLEAN
+  joined_at : DATETIME
+  left_at : DATETIME
+}
+
+entity "project_status_history" as project_status_history {
+  * id : INT
+  --
+  final_project_id : INT
+  previous_status_id : INT
+  new_status_id : INT
+  reason : TEXT
+  changed_by_user_id : INT
+  created : DATETIME
+}
+
+
+' =========================
+' HU-3 - ASESORES Y ASIGNACION
+' =========================
+
+entity "advisors_research_lines" as advisors_research_lines {
+  * id : INT
+  --
+  advisor_id : INT
+  research_line_id : INT
+}
+
+entity "advisor_request_statuses" as advisor_request_statuses {
+  * id : INT
+  --
+  name : VARCHAR(30)
+}
+
+entity "advisor_requests" as advisor_requests {
+  * id : INT
+  --
+  final_project_id : INT
+  advisor_id : INT
+  requested_by_student_id : INT
+  message : TEXT
+  status_id : INT
+  response_reason : TEXT
+  requested_at : DATETIME
+  answered_at : DATETIME
+}
+
+entity "advisorships" as advisorships {
+  * id : INT
+  --
+  final_project_id : INT
+  advisor_id : INT
+  advisor_request_id : INT
+  start_date : DATETIME
+  end_date : DATETIME
+  end_reason : TEXT
+}
+
+
+' =========================
+' HU-4 - PLAN DE ENTREGABLES
+' =========================
+
+entity "delivery_plan_templates" as delivery_plan_templates {
+  * id : INT
+  --
+  name : VARCHAR(100)
+  semester_id : INT
+  active : BOOLEAN
+}
+
+entity "delivery_plan_template_items" as delivery_plan_template_items {
+  * id : INT
+  --
+  template_id : INT
+  name : VARCHAR(100)
+  description : TEXT
+  due_date : DATE
+  weight : INT
+  required : BOOLEAN
+  position : INT
+}
+
+entity "delivery_plans" as delivery_plans {
+  * id : INT
+  --
+  final_project_id : INT
+  advisor_id : INT
+  template_id : INT
+  created : DATETIME
+  updated : DATETIME
+}
+
+entity "deliverable_statuses" as deliverable_statuses {
+  * id : INT
+  --
+  name : VARCHAR(40)
+}
+
+entity "deliverables" as deliverables {
+  * id : INT
+  --
+  name : VARCHAR(100)
+  description : TEXT
+  due_date : DATE
+  weight : INT
+  required : BOOLEAN
+  position : INT
+  status_id : INT
+  delivery_plan_id : INT
+  created : DATETIME
+  updated : DATETIME
+}
+
+entity "advances" as advances {
+  * id : INT
+  --
+  deliverable_id : INT
+  student_id : INT
+  version_number : INT
+  document_url : VARCHAR(255)
+  description : TEXT
+  submitted_at : DATETIME
+}
+
+' Funcionalidad visible en los mockups: solicitar ampliacion
+entity "extension_request_statuses" as extension_request_statuses {
+  * id : INT
+  --
+  name : VARCHAR(30)
+}
+
+entity "deadline_extension_requests" as deadline_extension_requests {
+  * id : INT
+  --
+  deliverable_id : INT
+  student_id : INT
+  requested_due_date : DATE
+  reason : TEXT
+  status_id : INT
+  response_reason : TEXT
+  requested_at : DATETIME
+  answered_at : DATETIME
+}
+
+
+' =========================
+' HU-5 - REVISION Y RETROALIMENTACION
+' =========================
+
+entity "review_results" as review_results {
+  * id : INT
+  --
+  name : VARCHAR(30)
+}
+
+entity "advance_reviews" as advance_reviews {
+  * id : INT
+  --
+  advance_id : INT
+  advisor_id : INT
+  result_id : INT
+  correction_instructions : TEXT
+  reviewed_at : DATETIME
+}
+
+entity "advance_comments" as advance_comments {
+  * id : INT
+  --
+  advance_id : INT
+  user_id : INT
+  parent_comment_id : INT
+  content : TEXT
+  created : DATETIME
+}
+
+
+' =========================
+' RELACIONES
+' =========================
+
+' Cuenta y acceso
+roles ||--o{ users : "has"
+users ||--o| students : "has"
+users ||--o| advisors : "has"
+users ||--o| coordinators : "has"
+careers ||--o{ students : "has"
+semesters ||--o{ students : "enrolls"
+academic_degrees ||--o{ advisors : "has"
+departments ||--o{ advisors : "has"
+roles ||--o{ invitations : "assigns"
+users ||--o{ invitations : "creates"
+
+' Trabajo de fin de carrera
+research_lines ||--o{ final_projects : "classifies"
+project_statuses ||--o{ final_projects : "has"
+semesters ||--o{ final_projects : "contains"
+final_projects ||--o{ project_members : "has"
+students ||--o{ project_members : "belongs to"
+final_projects ||--o{ final_projects_keywords : "has"
+keywords ||--o{ final_projects_keywords : "tags"
+final_projects ||--o{ project_status_history : "has history"
+project_statuses ||--o{ project_status_history : "previous"
+project_statuses ||--o{ project_status_history : "new"
+users ||--o{ project_status_history : "changes"
+
+' Asesores
+advisors ||--o{ advisors_research_lines : "has"
+research_lines ||--o{ advisors_research_lines : "covers"
+final_projects ||--o{ advisor_requests : "requests"
+advisors ||--o{ advisor_requests : "receives"
+students ||--o{ advisor_requests : "sends"
+advisor_request_statuses ||--o{ advisor_requests : "has"
+final_projects ||--o{ advisorships : "has"
+advisors ||--o{ advisorships : "advises"
+advisor_requests ||--o| advisorships : "creates"
+
+' Plantillas y plan de entregables
+semesters ||--o{ delivery_plan_templates : "has"
+delivery_plan_templates ||--o{ delivery_plan_template_items : "contains"
+final_projects ||--o| delivery_plans : "has"
+advisors ||--o{ delivery_plans : "defines"
+delivery_plan_templates |o--o{ delivery_plans : "source"
+delivery_plans ||--o{ deliverables : "contains"
+deliverable_statuses ||--o{ deliverables : "has"
+
+' Avances / versiones
+deliverables ||--o{ advances : "has versions"
+students ||--o{ advances : "registers"
+
+' Solicitud de ampliacion
+deliverables ||--o{ deadline_extension_requests : "has"
+students ||--o{ deadline_extension_requests : "requests"
+extension_request_statuses ||--o{ deadline_extension_requests : "has"
+
+' Revision y comentarios
+advances ||--o| advance_reviews : "has decision"
+advisors ||--o{ advance_reviews : "reviews"
+review_results ||--o{ advance_reviews : "has"
+advances ||--o{ advance_comments : "has comments"
+users ||--o{ advance_comments : "writes"
+advance_comments |o--o{ advance_comments : "replies"
+
+
+' =========================
+' REGLAS DE NEGOCIO
+' =========================
+'
+' 1. Un estudiante no participa en mas de un trabajo vigente.
+' 2. Un trabajo tiene entre 1 y 3 integrantes.
+' 3. Solo un integrante activo es responsable.
+' 4. Un trabajo tiene como maximo una solicitud de asesoria activa.
+' 5. Al aceptar una solicitud se valida el cupo maximo del asesor.
+'    cupo_disponible = max_capacity - asesorias_activas
+' 6. Un asesor declara como maximo 3 lineas de investigacion.
+' 7. Los pesos de los entregables de un plan deben sumar exactamente 100.
+' 8. Cada registro en advances representa una version del entregable.
+' 9. El porcentaje de avance NO se almacena:
+'    avance = suma de pesos de entregables aprobados.
+' 10. "Vencido sin presentar" y dias de retraso se calculan con due_date.
+' 11. Los entregables aprobados no se editan ni eliminan.
+' 12. Una nueva version se habilita cuando la anterior fue observada.
+'
+@enduml

@@ -1,0 +1,20 @@
+/* Se carga después de los estilos de cada historia para conservar los cortes. */
+@media (max-width:1050px) {
+  .project-layout,.plan-layout,.profile-layout,.review-layout,.plan-editor { grid-template-columns:minmax(0,1fr); }
+  .advisor-grid,.advised-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:760px) {
+  .hero-card,.auth-page,.form-with-help,.team-layout,.account-layout,.directory-toolbar,
+  .mini-advisor-grid,.advisor-grid,.advised-grid,.form-grid.two,.form-grid.three,.project-hero,
+  .project-layout aside,.plan-layout aside,.profile-layout aside,.public-grid aside { grid-template-columns:minmax(0,1fr); }
+  .tfc-nav-links,.tfc-nav-meta,.tfc-public-actions,.form-actions,.member-row,.editor-row,
+  .deliverable-row,.work-row,.work-row-actions,.deadline-card,.deadline-side { flex-wrap:wrap; gap:10px; }
+  .tfc-brand,.tfc-header-right,.grow,.reply-box,.compact-label { min-width:0; max-width:100%; }
+  .tfc-header,.tfc-nav,.tfc-footer,.page-title,.current-work,.request-head,.request-foot,.feedback-actions { height:auto; flex-direction:column; align-items:flex-start; }
+  .tfc-brand strong,.page-title h1,.project-hero h1,.tfc-card p,.tfc-card b { overflow-wrap:anywhere; }
+  .deliverable-actions,.project-hero-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .reply-box { flex-wrap:wrap; width:100%; }
+  .reply-box input { min-width:0; flex:1 1 180px; }
+  .tfc-table { min-width:650px; }
+  .table-panel { overflow-x:auto; }
+}
