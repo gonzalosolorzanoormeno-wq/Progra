@@ -1,399 +1,274 @@
-import { createContext, useContext, useMemo, useState } from 'react'
-import { nextId } from '../helpers/tfc'
 import {
-  clearTfcStorage,
-  readStorage,
-  removeStorage,
-  saveStorage,
-} from '../hooks/useSavedState'
-import { useData } from './DataContext'
-import { validateAccount, validateRegistration, validationFailure, validEmail } from '../helpers/validation'
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { useData } from './DataContext';
+import {
+  validateAccount,
+  validateRegistration,
+  validationFailure,
+} from '../helpers/validation';
+import { apiFetch } from '../services/api';
 
-const AuthContext = createContext()
+const AuthContext = createContext();
+const EMPTY_LIST = [];
+const ROLE_MAP = {
+  estudiante: 'student',
+  asesor: 'advisor',
+  coordinador: 'coordinator',
+};
+
+function normalizeApiUser(
+  apiUser,
+  { careers = [], departments = [], researchLines = [], semester = '' }
+) {
+  if (!apiUser) {
+    return { currentUser: null, currentStudent: null, currentAdvisor: null };
+  }
+
+  const role = ROLE_MAP[apiUser.rol] || apiUser.rol;
+  const studentData = apiUser.student || null;
+  const advisorData = apiUser.advisor || null;
+
+  const currentUser = {
+    id: apiUser.id,
+    email: apiUser.correo,
+    names: apiUser.nombres,
+    last_names: apiUser.apellidos,
+    telefono: apiUser.telefono || '',
+    role,
+    active: apiUser.estado !== 'bloqueado',
+    student_id: studentData ? apiUser.id : null,
+    advisor_id: advisorData ? apiUser.id : null,
+  };
+
+  const matchedCareer = studentData
+    ? careers.find(
+        (c) => c.name.toLowerCase() === String(studentData.carrera || '').toLowerCase()
+      )
+    : null;
+
+  const currentStudent = studentData
+    ? {
+        id: apiUser.id,
+        code: studentData.codigo_alumno,
+        names: apiUser.nombres,
+        last_names: apiUser.apellidos,
+        email: apiUser.correo,
+        career_id: matchedCareer ? matchedCareer.id : studentData.carrera,
+        career: studentData.carrera,
+        cycle: Number(studentData.ciclo) || studentData.ciclo,
+        semester,
+      }
+    : null;
+
+  const matchedDept = advisorData
+    ? departments.find(
+        (d) =>
+          d.name.toLowerCase() === String(advisorData.departamento || '').toLowerCase()
+      )
+    : null;
+
+  const currentAdvisor = advisorData
+    ? {
+        id: apiUser.id,
+        names: apiUser.nombres,
+        last_names: apiUser.apellidos,
+        email: apiUser.correo,
+        academic_degree: advisorData.grado_academico,
+        department_id: matchedDept ? matchedDept.id : advisorData.departamento,
+        department: advisorData.departamento,
+        experience: advisorData.experiencia || '',
+        max_capacity: advisorData.cupo_maximo ?? 5,
+        research_line_ids: (advisorData.lines || [])
+          .map((line) => {
+            return researchLines.find((item) => item.name === line.linea_investigacion)
+              ?.id;
+          })
+          .filter(Boolean),
+        metrics: {
+          total_advised: 0,
+          completed: 0,
+          review_time: '-',
+          jury_count: 0,
+        },
+      }
+    : null;
+
+  return { currentUser, currentStudent, currentAdvisor };
+}
 
 export function AuthProvider({ children }) {
-  const {
-    users,
-    setUsers,
-    students,
-    setStudents,
-    advisors,
-    setAdvisors,
-    invitations,
-    setInvitations,
-    careers,
-    departments,
-    academicDegrees,
-    semester,
-  } = useData()
+  const { careers, departments, academicDegrees, researchLines, semester } = useData();
+  const [rawUser, setRawUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const [session, setSessionState] = useState(() => {
+  const refreshCurrentUser = useCallback(async () => {
     try {
-      return JSON.parse(sessionStorage.getItem('tfc_entrega1_session')) || readStorage('session', null)
-    } catch { return readStorage('session', null) }
-  })
-
-  function setSession(value, remember = false) {
-    setSessionState(value)
-    removeStorage('session')
-    sessionStorage.removeItem('tfc_entrega1_session')
-    if (value && remember) saveStorage('session', value)
-    if (value && !remember) sessionStorage.setItem('tfc_entrega1_session', JSON.stringify(value))
-  }
-
-  const currentUser = useMemo(() => {
-    return users.find((item) => item.id === session?.user_id && item.active) || null
-  }, [users, session])
-
-  const currentStudent = currentUser?.student_id
-    ? students.find((item) => item.id === currentUser.student_id) || null
-    : null
-
-  const currentAdvisor = currentUser?.advisor_id
-    ? advisors.find((item) => item.id === currentUser.advisor_id) || null
-    : null
-
-  function login(email, password, remember = false) {
-    const normalizedEmail = email.trim().toLowerCase()
-    const user = users.find((item) => item.email.toLowerCase() === normalizedEmail)
-
-    if (!user || user.password !== password) {
-      return {
-        ok: false,
-        message: 'Correo o contraseña incorrectos.',
-      }
+      const user = await apiFetch('/api/auth/me');
+      setRawUser(user);
+      return user;
+    } catch (error) {
+      setRawUser(null);
+      return null;
+    } finally {
+      setLoading(false);
     }
+  }, []);
 
-    if (!user.active) {
-      return {
-        ok: false,
-        message: 'La cuenta se encuentra bloqueada.',
-      }
-    }
+  useEffect(() => {
+    refreshCurrentUser();
+  }, [refreshCurrentUser]);
 
-    setSession({
-      user_id: user.id,
-      logged_at: new Date().toISOString(),
-    }, remember)
-
-    return {
-      ok: true,
-      role: user.role,
-    }
-  }
-
-  function logout() {
-    setSession(null)
-  }
-
-  function registerStudent(form) {
-    const errors = validateRegistration(form, 'student', { careers }, users)
-    if (students.some(item => item.code === form.code.trim())) errors.code = 'Ya existe un estudiante con este código.'
-    if (Object.keys(errors).length) return validationFailure(errors)
-    const email = form.email.trim().toLowerCase()
-
-    if (!email.endsWith('@aloe.ulima.edu.pe')) {
-      return {
-        ok: false,
-        field: 'email',
-        message: 'Usa tu correo institucional @aloe.ulima.edu.pe.',
-      }
-    }
-
-    const emailExists = users.some(
-      (item) => item.email.toLowerCase() === email
-    )
-
-    if (emailExists) {
-      return {
-        ok: false,
-        field: 'email',
-        message: 'Ya existe una cuenta con este correo.',
-      }
-    }
-
-    if (form.password.length < 8) {
-      return {
-        ok: false,
-        field: 'password',
-        message: 'La contraseña debe tener al menos 8 caracteres.',
-      }
-    }
-
-    const studentId = nextId(students)
-    const userId = nextId(users)
-
-    const student = {
-      id: studentId,
-      code: form.code.trim(),
-      names: form.names.trim(),
-      last_names: form.last_names.trim(),
-      email,
-      career_id: Number(form.career_id),
-      cycle: Number(form.cycle),
-      semester,
-    }
-
-    const user = {
-      id: userId,
-      email,
-      password: form.password,
-      role: 'student',
-      active: true,
-      student_id: studentId,
-      advisor_id: null,
-    }
-
-    setStudents((current) => [...current, student])
-    setUsers((current) => [...current, user])
-
-    return { ok: true }
-  }
-
-  function registerAdvisor(form) {
-    const errors = validateRegistration(form, 'advisor', { departments, academicDegrees }, users)
-    if (Object.keys(errors).length) return validationFailure(errors)
-    const email = form.email.trim().toLowerCase()
-
-    if (!email.endsWith('@ulima.edu.pe')) {
-      return {
-        ok: false,
-        field: 'email',
-        message: 'Usa tu correo institucional @ulima.edu.pe.',
-      }
-    }
-
-    const emailExists = users.some(
-      (item) => item.email.toLowerCase() === email
-    )
-
-    if (emailExists) {
-      return {
-        ok: false,
-        field: 'email',
-        message: 'Ya existe una cuenta con este correo.',
-      }
-    }
-
-    if (form.password.length < 8) {
-      return {
-        ok: false,
-        field: 'password',
-        message: 'La contraseña debe tener al menos 8 caracteres.',
-      }
-    }
-
-    const advisorId = nextId(advisors)
-    const userId = nextId(users)
-
-    const advisor = {
-      id: advisorId,
-      names: form.names.trim(),
-      last_names: form.last_names.trim(),
-      email,
-      academic_degree: form.academic_degree,
-      department_id: Number(form.department_id),
-      experience: '',
-      max_capacity: 3,
-      research_line_ids: [],
-      metrics: {
-        total_advised: 0,
-        completed: 0,
-        review_time: '-',
-        jury_count: 0,
-      },
-    }
-
-    const user = {
-      id: userId,
-      email,
-      password: form.password,
-      role: 'advisor',
-      active: true,
-      student_id: null,
-      advisor_id: advisorId,
-    }
-
-    setAdvisors((current) => [...current, advisor])
-    setUsers((current) => [...current, user])
-
-    return { ok: true }
-  }
-
-  function registerCoordinator(code, names, email, password) {
-    const errors = {}
-    if (!names?.trim()) errors.names = 'Ingresa tus nombres y apellidos.'
-    if (!validEmail(email) || !email.trim().toLowerCase().endsWith('@ulima.edu.pe')) errors.email = 'Usa un correo válido @ulima.edu.pe.'
-    if (users.some(item => item.email.toLowerCase() === email.trim().toLowerCase())) errors.email = 'Ya existe una cuenta con este correo.'
-    if (String(password || '').length < 8) errors.password = 'Usa al menos 8 caracteres.'
-    const invitation = invitations.find(
-      (item) => item.code === code.trim() && !item.used
-    )
-    if (!invitation || (invitation.expires_at && new Date(invitation.expires_at) <= new Date())) errors.code = 'La invitación no es válida, venció o ya fue utilizada.'
-    if (invitation?.email && invitation.email.toLowerCase() !== email.trim().toLowerCase()) errors.email = 'La invitación pertenece a otro correo.'
-    if (Object.keys(errors).length) return validationFailure(errors)
-
-    if (!invitation) {
-      return {
-        ok: false,
-        message: 'La invitación no es válida o ya fue utilizada.',
-      }
-    }
-
-    if (password.length < 8) {
-      return {
-        ok: false,
-        message: 'La contraseña debe tener al menos 8 caracteres.',
-      }
-    }
-
-    const userId = nextId(users)
-
-    const user = {
-      id: userId,
-      email: email.trim().toLowerCase(),
-      password,
-      role: 'coordinator',
-      active: true,
-      student_id: null,
-      advisor_id: null,
-      names: names.trim(),
-    }
-
-    setUsers((current) => [...current, user])
-    setInvitations((current) => {
-      return current.map((item) => {
-        if (item.id === invitation.id) {
-          return { ...item, used: true }
-        }
-
-        return item
-      })
-    })
-
-    return { ok: true }
-  }
-
-  function recoverPassword(email, newPassword) {
-    const normalizedEmail = email.trim().toLowerCase()
-    const user = users.find(
-      (item) => item.email.toLowerCase() === normalizedEmail
-    )
-
-    if (!user) {
-      return {
-        ok: false,
-        message: 'No encontramos una cuenta con ese correo.',
-      }
-    }
-
-    if (newPassword && newPassword.length < 8) {
-      return {
-        ok: false,
-        message: 'La nueva contraseña debe tener al menos 8 caracteres.',
-      }
-    }
-
-    if (newPassword) {
-      setUsers((current) => {
-        return current.map((item) => {
-          if (item.id === user.id) {
-            return { ...item, password: newPassword }
-          }
-
-          return item
-        })
-      })
-    }
-
-    return { ok: true }
-  }
-
-  function updateCurrentAccount(values) {
-    if (!currentUser) return { ok: false, message: 'Inicia sesión para editar tu cuenta.' }
-    const errors = validateAccount(values, currentUser.role, { careers, departments, academicDegrees })
-    if (Object.keys(errors).length) return validationFailure(errors)
-    const personal = { names: values.names.trim(), last_names: values.last_names.trim() }
-
-    if (currentUser.role === 'student' && currentStudent) {
-      setStudents((current) => {
-        return current.map((item) => {
-          if (item.id === currentStudent.id) {
-            return { ...item, ...personal, career_id: Number(values.career_id), cycle: Number(values.cycle) }
-          }
-
-          return item
-        })
-      })
-      return { ok: true }
-    }
-
-    if (currentUser.role === 'advisor' && currentAdvisor) {
-      setAdvisors((current) => {
-        return current.map((item) => {
-          if (item.id === currentAdvisor.id) {
-            return { ...item, ...personal, academic_degree: values.academic_degree, department_id: Number(values.department_id) }
-          }
-
-          return item
-        })
-      })
-    }
-    if (currentUser.role === 'coordinator') setUsers(current => current.map(item => item.id === currentUser.id ? { ...item, ...personal } : item))
-    return { ok: true }
-  }
-
-  function changePassword(currentPassword, newPassword) {
-    if (!currentUser || currentUser.password !== currentPassword) {
-      return {
-        ok: false,
-        message: 'La contraseña actual no es correcta.',
-      }
-    }
-
-    if (newPassword.length < 8) {
-      return {
-        ok: false,
-        message: 'La nueva contraseña debe tener al menos 8 caracteres.',
-      }
-    }
-
-    setUsers((current) => {
-      return current.map((item) => {
-        if (item.id === currentUser.id) {
-          return { ...item, password: newPassword }
-        }
-
-        return item
-      })
-    })
-
-    return { ok: true }
-  }
+  const { currentUser, currentStudent, currentAdvisor } = useMemo(() => {
+    return normalizeApiUser(rawUser, { careers, departments, researchLines, semester });
+  }, [rawUser, careers, departments, researchLines, semester]);
 
   function getCareerName(id) {
-    return careers.find((item) => item.id === Number(id))?.name || ''
+    return careers.find((item) => item.id === Number(id))?.name || String(id || '');
   }
 
   function getDepartmentName(id) {
-    return departments.find((item) => item.id === Number(id))?.name || ''
+    return departments.find((item) => item.id === Number(id))?.name || String(id || '');
   }
 
-  function updateAdvisorRecord(advisorId, values) {
-    setAdvisors((current) => {
-      return current.map((item) => {
-        if (item.id === Number(advisorId)) {
-          return { ...item, ...values }
-        }
-
-        return item
-      })
-    })
+  function failure(error) {
+    return { ok: false, message: error.message, errors: error.errors || {} };
   }
 
-  function resetDemo() {
-    clearTfcStorage()
-    window.location.href = '/'
+  async function createSession(path, body) {
+    try {
+      const result = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+      setRawUser(result.user);
+      return { ok: true, role: ROLE_MAP[result.user.rol] };
+    } catch (error) {
+      return failure(error);
+    }
+  }
+
+  async function login(email, password, remember = false) {
+    return createSession('/api/auth/login', {
+      correo: email.trim().toLowerCase(),
+      password,
+      remember,
+    });
+  }
+
+  async function logout() {
+    await apiFetch('/api/auth/logout', { method: 'POST' });
+    setRawUser(null);
+  }
+
+  async function registerStudent(form) {
+    const errors = validateRegistration(form, 'student', { careers }, []);
+    if (Object.keys(errors).length) return validationFailure(errors);
+    return createSession('/api/auth/register/student', {
+      nombres: form.names.trim(),
+      apellidos: form.last_names.trim(),
+      correo: form.email.trim().toLowerCase(),
+      password: form.password,
+      codigo_alumno: form.code.trim(),
+      carrera: getCareerName(form.career_id),
+      ciclo: String(form.cycle),
+    });
+  }
+
+  async function registerAdvisor(form) {
+    const errors = validateRegistration(
+      form,
+      'advisor',
+      { departments, academicDegrees },
+      []
+    );
+    if (Object.keys(errors).length) return validationFailure(errors);
+    return createSession('/api/auth/register/advisor', {
+      nombres: form.names.trim(),
+      apellidos: form.last_names.trim(),
+      correo: form.email.trim().toLowerCase(),
+      password: form.password,
+      grado_academico: form.academic_degree,
+      departamento: getDepartmentName(form.department_id),
+    });
+  }
+
+  async function registerCoordinator(form) {
+    return createSession('/api/auth/register/coordinator', {
+      token: form.code.trim(),
+      nombres: form.names.trim(),
+      apellidos: form.last_names.trim(),
+      correo: form.email.trim().toLowerCase(),
+      password: form.password,
+    });
+  }
+
+  async function updateCurrentAccount(values) {
+    if (!currentUser)
+      return { ok: false, message: 'Inicia sesión para editar tu cuenta.' };
+    const errors = validateAccount(values, currentUser.role, {
+      careers,
+      departments,
+      academicDegrees,
+    });
+    if (Object.keys(errors).length) return validationFailure(errors);
+    try {
+      const updated = await apiFetch('/api/auth/me', {
+        method: 'PUT',
+        body: JSON.stringify({
+          nombres: values.names.trim(),
+          apellidos: values.last_names.trim(),
+          telefono: values.telefono ?? currentUser.telefono,
+          carrera: getCareerName(values.career_id),
+          ciclo: String(values.cycle ?? ''),
+          grado_academico: values.academic_degree,
+          departamento: getDepartmentName(values.department_id),
+        }),
+      });
+      setRawUser(updated);
+      return { ok: true };
+    } catch (error) {
+      return failure(error);
+    }
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    try {
+      await apiFetch('/api/auth/password', {
+        method: 'PUT',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      return { ok: true };
+    } catch (error) {
+      return failure(error);
+    }
+  }
+
+  async function requestPasswordRecovery(email) {
+    try {
+      const result = await apiFetch('/api/auth/recovery/request', {
+        method: 'POST',
+        body: JSON.stringify({ correo: email.trim().toLowerCase() }),
+      });
+      return { ok: true, ...result };
+    } catch (error) {
+      return failure(error);
+    }
+  }
+
+  async function resetPassword(token, newPassword) {
+    try {
+      const result = await apiFetch('/api/auth/recovery/reset', {
+        method: 'POST',
+        body: JSON.stringify({ token, newPassword }),
+      });
+      setRawUser(null);
+      return { ok: true, ...result };
+    } catch (error) {
+      return failure(error);
+    }
   }
 
   const value = {
@@ -401,10 +276,11 @@ export function AuthProvider({ children }) {
     careers,
     departments,
     academicDegrees,
-    users,
-    students,
-    advisors,
-    session,
+    users: EMPTY_LIST,
+    students: EMPTY_LIST,
+    advisors: EMPTY_LIST,
+    session: currentUser ? { user_id: currentUser.id } : null,
+    loading,
     currentUser,
     currentStudent,
     currentAdvisor,
@@ -413,22 +289,18 @@ export function AuthProvider({ children }) {
     registerStudent,
     registerAdvisor,
     registerCoordinator,
-    recoverPassword,
     updateCurrentAccount,
     changePassword,
+    requestPasswordRecovery,
+    resetPassword,
+    refreshCurrentUser,
     getCareerName,
     getDepartmentName,
-    updateAdvisorRecord,
-    resetDemo,
-  }
+  };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  )
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  return useContext(AuthContext)
+  return useContext(AuthContext);
 }

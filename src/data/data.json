@@ -28,12 +28,7 @@
       "name": "Estudios Generales"
     }
   ],
-  "academic_degrees": [
-    "Ingeniero",
-    "Magíster",
-    "Doctor",
-    "Doctora"
-  ],
+  "academic_degrees": ["Ingeniero", "Magíster", "Doctor", "Doctora"],
   "research_lines": [
     {
       "id": 1,
@@ -230,11 +225,7 @@
       "department_id": 1,
       "experience": "Doce años como docente e investigadora en analítica educativa. Ha asesorado trabajos de fin de carrera, con publicaciones sobre predicción de rendimiento académico y minería de datos en plataformas virtuales.",
       "max_capacity": 6,
-      "research_line_ids": [
-        1,
-        2,
-        3
-      ],
+      "research_line_ids": [1, 2, 3],
       "metrics": {
         "total_advised": 34,
         "completed": 29,
@@ -251,10 +242,7 @@
       "department_id": 1,
       "experience": "Especialista en automatización y control con experiencia en proyectos de software aplicado a procesos industriales.",
       "max_capacity": 6,
-      "research_line_ids": [
-        3,
-        6
-      ],
+      "research_line_ids": [3, 6],
       "metrics": {
         "total_advised": 18,
         "completed": 14,
@@ -271,10 +259,7 @@
       "department_id": 1,
       "experience": "Investigador en sistemas inteligentes, ingeniería de software y transformación digital.",
       "max_capacity": 5,
-      "research_line_ids": [
-        1,
-        6
-      ],
+      "research_line_ids": [1, 6],
       "metrics": {
         "total_advised": 23,
         "completed": 18,
@@ -291,11 +276,7 @@
       "department_id": 2,
       "experience": "Docente con experiencia en automatización, mejora de procesos y sostenibilidad en organizaciones.",
       "max_capacity": 4,
-      "research_line_ids": [
-        3,
-        4,
-        5
-      ],
+      "research_line_ids": [3, 4, 5],
       "metrics": {
         "total_advised": 16,
         "completed": 13,
@@ -312,11 +293,7 @@
       "department_id": 3,
       "experience": "Especialista en innovación educativa y sostenibilidad urbana.",
       "max_capacity": 1,
-      "research_line_ids": [
-        2,
-        4,
-        5
-      ],
+      "research_line_ids": [2, 4, 5],
       "metrics": {
         "total_advised": 11,
         "completed": 8,
@@ -333,10 +310,7 @@
       "department_id": 2,
       "experience": "Investigadora en sostenibilidad urbana, procesos y optimización de operaciones.",
       "max_capacity": 6,
-      "research_line_ids": [
-        4,
-        5
-      ],
+      "research_line_ids": [4, 5],
       "metrics": {
         "total_advised": 20,
         "completed": 17,
@@ -353,10 +327,7 @@
       "department_id": 1,
       "experience": "Especialista en arquitectura de software, calidad y desarrollo de aplicaciones empresariales.",
       "max_capacity": 6,
-      "research_line_ids": [
-        1,
-        6
-      ],
+      "research_line_ids": [1, 6],
       "metrics": {
         "total_advised": 15,
         "completed": 12,
@@ -372,11 +343,7 @@
       "title": "Automatización del control de calidad en líneas de envasado de conservas",
       "summary": "Sistema web para automatizar el control de calidad de una línea de envasado mediante indicadores y alertas.",
       "objectives": "Automatizar el registro de controles, detectar desviaciones y generar indicadores que apoyen la toma de decisiones.",
-      "keywords": [
-        "automatización",
-        "control de calidad",
-        "conservas"
-      ],
+      "keywords": ["automatización", "control de calidad", "conservas"],
       "research_line_id": 3,
       "status": "Propuesta",
       "status_reason": "",
@@ -389,11 +356,7 @@
       "title": "Modelo predictivo de deserción en estudiantes de primer ciclo",
       "summary": "Modelo de clasificación que estima el riesgo de deserción a partir de datos académicos y de asistencia.",
       "objectives": "Construir y evaluar un modelo predictivo que permita identificar estudiantes con riesgo temprano de deserción.",
-      "keywords": [
-        "machine learning",
-        "deserción",
-        "analítica educativa"
-      ],
+      "keywords": ["machine learning", "deserción", "analítica educativa"],
       "research_line_id": 1,
       "status": "En desarrollo",
       "status_reason": "",
@@ -406,11 +369,7 @@
       "title": "Plataforma de tutoría entre pares para cursos de matemática básica",
       "summary": "Plataforma para conectar estudiantes y tutores pares y registrar sesiones de apoyo.",
       "objectives": "Mejorar el acceso a tutorías y medir la participación de estudiantes en cursos de matemática básica.",
-      "keywords": [
-        "tutoría",
-        "educación",
-        "plataforma web"
-      ],
+      "keywords": ["tutoría", "educación", "plataforma web"],
       "research_line_id": 2,
       "status": "En desarrollo",
       "status_reason": "",
@@ -423,11 +382,7 @@
       "title": "Clasificación automática de reclamos ciudadanos en municipalidades distritales",
       "summary": "Clasificación automática de reclamos para priorizar la atención municipal.",
       "objectives": "Aplicar técnicas de procesamiento de texto para categorizar reclamos y reducir tiempos de atención.",
-      "keywords": [
-        "NLP",
-        "municipalidades",
-        "reclamos"
-      ],
+      "keywords": ["NLP", "municipalidades", "reclamos"],
       "research_line_id": 1,
       "status": "Concluido",
       "status_reason": "Entregables aprobados y trabajo listo para sustentación.",
@@ -440,11 +395,7 @@
       "title": "Detección temprana de fallas en bombas de agua mediante señales de vibración",
       "summary": "Monitoreo predictivo para detectar fallas en bombas de agua mediante análisis de vibraciones.",
       "objectives": "Detectar patrones asociados a fallas y proponer alertas tempranas para mantenimiento.",
-      "keywords": [
-        "vibraciones",
-        "mantenimiento predictivo",
-        "series de tiempo"
-      ],
+      "keywords": ["vibraciones", "mantenimiento predictivo", "series de tiempo"],
       "research_line_id": 3,
       "status": "Propuesta",
       "status_reason": "",
@@ -457,11 +408,7 @@
       "title": "Tablero de indicadores de asistencia para colegios públicos de Lima Sur",
       "summary": "Tablero web para seguimiento de asistencia escolar.",
       "objectives": "Consolidar indicadores y alertas de asistencia para apoyar la gestión directiva.",
-      "keywords": [
-        "BI",
-        "asistencia",
-        "educación"
-      ],
+      "keywords": ["BI", "asistencia", "educación"],
       "research_line_id": 1,
       "status": "Propuesta",
       "status_reason": "",
@@ -474,10 +421,7 @@
       "title": "Sistema de recomendación de recursos académicos",
       "summary": "Sistema de recomendación para recursos académicos.",
       "objectives": "Personalizar recursos para estudiantes.",
-      "keywords": [
-        "recomendación",
-        "educación"
-      ],
+      "keywords": ["recomendación", "educación"],
       "research_line_id": 2,
       "status": "En desarrollo",
       "status_reason": "",
@@ -490,10 +434,7 @@
       "title": "Optimización de rutas de reparto para comercios",
       "summary": "Optimización de rutas urbanas de reparto.",
       "objectives": "Reducir tiempos y distancias de reparto.",
-      "keywords": [
-        "optimización",
-        "rutas"
-      ],
+      "keywords": ["optimización", "rutas"],
       "research_line_id": 4,
       "status": "En desarrollo",
       "status_reason": "",

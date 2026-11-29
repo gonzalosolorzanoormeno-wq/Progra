@@ -1,363 +1,415 @@
-import { createContext, useContext } from 'react'
-import { nextId } from '../helpers/tfc'
-import { useAuth } from './AuthContext'
-import { useData } from './DataContext'
-import { localDate, validateDeliverable, validationFailure } from '../helpers/validation'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useAuth } from './AuthContext';
+import { useData } from './DataContext';
+import { useProjects } from './ProjectContext';
+import { localDate, validateDeliverable, validationFailure } from '../helpers/validation';
+import { apiFetch } from '../services/api';
 
-const DeliverableContext = createContext()
+const DeliverableContext = createContext();
+
+const DELIVERABLE_STATUS_FROM_API = {
+  pendiente: 'Pendiente',
+  entregado: 'Entregado',
+  entregado_con_retraso: 'Entregado con retraso',
+  observado: 'Observado',
+  aprobado: 'Aprobado',
+};
+
+function formatDateOnly(val) {
+  if (!val) return '';
+  const str = String(val);
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const d = new Date(str);
+  return Number.isNaN(d.getTime()) ? str : localDate(d);
+}
+
+function normalizeDeliverable(item, planId) {
+  return {
+    id: item.id,
+    delivery_plan_id: item.delivery_plan_id ?? planId,
+    name: item.nombre || '',
+    description: item.descripcion || item.description || '',
+    due_date: formatDateOnly(item.fecha_limite || item.due_date),
+    weight: Number(item.peso ?? 0),
+    required: item.es_obligatorio !== undefined ? Boolean(item.es_obligatorio) : true,
+    position: Number(item.orden ?? item.position ?? 1),
+    status: DELIVERABLE_STATUS_FROM_API[item.estado] || item.estado || 'Pendiente',
+    _raw: item,
+  };
+}
+
+function normalizeSubmission(sub, deliverableId) {
+  return {
+    id: sub.id,
+    deliverable_id: sub.deliverable_id ?? deliverableId,
+    student_id: sub.submitted_by ?? null,
+    student: {
+      names: sub.student?.user?.nombres || '',
+      last_names: sub.student?.user?.apellidos || '',
+    },
+    version_number: Number(sub.version ?? 1),
+    document_url: sub.enlace_documento || '',
+    description: sub.descripcion || '',
+    submitted_at: sub.created_at || sub.submitted_at || new Date().toISOString(),
+    estado_revision: sub.desenlace || 'en_revision',
+    observacion: sub.observacion || '',
+    _raw: sub,
+  };
+}
 
 export function DeliverableProvider({ children }) {
-  const {
-    deliveryPlans,
-    setDeliveryPlans,
-    deliverables,
-    setDeliverables,
-    advances,
-    setAdvances,
-    advanceReviews,
-    deliveryPlanTemplates,
-    advisorships,
-    finalProjects,
-    projectMembers,
-  } = useData()
+  const { deliveryPlanTemplates } = useData();
+  const { currentStudent, currentAdvisor, currentUser } = useAuth();
+  const { finalProjects, projectMembers } = useProjects();
 
-  const { currentStudent, currentAdvisor } = useAuth()
+  const [deliverableError, setDeliverableError] = useState('');
+  const [deliveryPlans, setDeliveryPlans] = useState([]);
+  const [deliverables, setDeliverables] = useState([]);
+  const [advances, setAdvances] = useState([]);
+  const [loadingDeliverables, setLoadingDeliverables] = useState(false);
+
+  const syncProjectDeliverables = useCallback(
+    async (projectId) => {
+      if (!projectId || !currentUser) return;
+      try {
+        setDeliverableError('');
+        const data = await apiFetch(`/api/projects/${projectId}/deliverables`);
+        const planId = data?.id ?? Number(projectId);
+        const rawItems = Array.isArray(data?.entregables)
+          ? data.entregables
+          : Array.isArray(data?.deliverables)
+            ? data.deliverables
+            : Array.isArray(data)
+              ? data
+              : [];
+
+        const normalizedDelivs = rawItems.map((d, idx) => ({
+          ...normalizeDeliverable(d, planId),
+          position: d.orden ?? d.position ?? idx + 1,
+        }));
+
+        const planObj = {
+          id: planId,
+          final_project_id: Number(projectId),
+          advisor_id:
+            finalProjects.find((project) => project.id === Number(projectId))
+              ?.advisor_id ?? null,
+          template_id: data?.template_id ?? null,
+          created_at: data?.created_at || new Date().toISOString(),
+        };
+
+        setDeliveryPlans((prev) => [
+          ...prev.filter((p) => Number(p.final_project_id) !== Number(projectId)),
+          ...(rawItems.length ? [planObj] : []),
+        ]);
+
+        const delivIds = new Set(normalizedDelivs.map((d) => Number(d.id)));
+        setDeliverables((prev) => [
+          ...prev.filter(
+            (d) =>
+              Number(d.delivery_plan_id) !== Number(planId) && !delivIds.has(Number(d.id))
+          ),
+          ...normalizedDelivs,
+        ]);
+
+        const flatSubs = rawItems.flatMap((item) => {
+          return (item.submissions || []).map((submission) =>
+            normalizeSubmission(submission, item.id)
+          );
+        });
+        setAdvances((prev) => [
+          ...prev.filter((a) => !delivIds.has(Number(a.deliverable_id))),
+          ...flatSubs,
+        ]);
+      } catch (error) {
+        setDeliverableError(error.message);
+        throw error;
+      }
+    },
+    [currentUser?.id, finalProjects]
+  );
+
+  const refreshAllDeliverables = useCallback(async () => {
+    if (!currentUser) {
+      setDeliveryPlans([]);
+      setDeliverables([]);
+      setAdvances([]);
+      return;
+    }
+    if (!finalProjects.length) return;
+
+    setLoadingDeliverables(true);
+    try {
+      await Promise.all(finalProjects.map((p) => syncProjectDeliverables(p.id)));
+    } catch (error) {
+      setDeliverableError(error.message);
+    } finally {
+      setLoadingDeliverables(false);
+    }
+  }, [currentUser, finalProjects, syncProjectDeliverables]);
+
+  useEffect(() => {
+    refreshAllDeliverables();
+  }, [refreshAllDeliverables]);
 
   function canDefinePlan(projectId) {
-    const project = finalProjects.find(item => item.id === Number(projectId))
-    return Boolean(currentAdvisor && project?.status === 'En desarrollo' && advisorships.some(item => item.final_project_id === project.id && item.advisor_id === currentAdvisor.id && item.end_date === null))
+    const project = finalProjects.find((item) => item.id === Number(projectId));
+    if (!currentAdvisor || !project) return false;
+    return (
+      project.status === 'En desarrollo' &&
+      Number(project.advisor_id) === Number(currentAdvisor.id)
+    );
   }
 
   function canSubmitToProject(projectId) {
-    return Boolean(currentStudent && finalProjects.some(item => item.id === Number(projectId) && item.status === 'En desarrollo') && projectMembers.some(item => item.final_project_id === Number(projectId) && item.student_id === currentStudent.id))
+    return Boolean(
+      currentStudent &&
+        finalProjects.some(
+          (item) => item.id === Number(projectId) && item.status === 'En desarrollo'
+        ) &&
+        projectMembers.some(
+          (item) =>
+            item.final_project_id === Number(projectId) &&
+            item.student_id === currentStudent.id
+        )
+    );
   }
 
   function getPlanByProject(projectId) {
-    return deliveryPlans.find(
-      (item) => item.final_project_id === Number(projectId)
-    ) || null
+    return (
+      deliveryPlans.find((item) => Number(item.final_project_id) === Number(projectId)) ||
+      null
+    );
   }
 
   function getDeliverablesByProject(projectId) {
-    const plan = getPlanByProject(projectId)
-
-    if (!plan) return []
-
+    const plan = getPlanByProject(projectId);
+    if (!plan) return [];
     return deliverables
-      .filter((item) => item.delivery_plan_id === plan.id)
-      .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.position - b.position)
+      .filter((item) => Number(item.delivery_plan_id) === Number(plan.id))
+      .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.position - b.position);
   }
 
-  function createPlanFromTemplate(projectId, advisorId, templateId = 1) {
-    if (!canDefinePlan(projectId) || currentAdvisor.id !== Number(advisorId)) return { ok: false, message: 'Solo el asesor activo puede definir el plan de este trabajo.' }
-    const existingPlan = getPlanByProject(projectId)
-
-    if (existingPlan) {
+  async function createPlanFromTemplate(projectId, advisorId, templateId = 1) {
+    if (!canDefinePlan(projectId) || Number(currentAdvisor?.id) !== Number(advisorId)) {
       return {
         ok: false,
-        type: 'exists',
-        plan: existingPlan,
-      }
+        message: 'Solo el asesor activo puede definir el plan de este trabajo.',
+      };
     }
 
-    const template = deliveryPlanTemplates.find(
-      (item) => item.id === Number(templateId)
-    )
-
+    const template = deliveryPlanTemplates.find((item) => item.id === Number(templateId));
     if (!template) {
       return {
         ok: false,
         type: 'template-not-found',
-      }
+        message: 'Plantilla no encontrada.',
+      };
     }
 
-    const planId = nextId(deliveryPlans)
-    const startDate = new Date()
-    startDate.setDate(startDate.getDate() + 14)
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() + 14);
 
-    const plan = {
-      id: planId,
-      final_project_id: Number(projectId),
-      advisor_id: Number(advisorId),
-      template_id: template.id,
-      created_at: new Date().toISOString(),
-    }
-
-    setDeliveryPlans((current) => [...current, plan])
-
-    const firstDeliverableId = nextId(deliverables)
-
-    const newDeliverables = template.items.map((item, index) => {
-      const dueDate = new Date(startDate)
-      dueDate.setDate(dueDate.getDate() + index * 18)
-
+    const items = template.items.map((item, index) => {
+      const dueDate = new Date(startDate);
+      dueDate.setDate(dueDate.getDate() + index * 18);
       return {
-        id: firstDeliverableId + index,
-        delivery_plan_id: planId,
-        name: item.name,
-        description: item.description,
-        due_date: localDate(dueDate),
-        weight: item.weight,
-        required: item.required,
-        position: index + 1,
-        status: 'Pendiente',
-      }
-    })
+        nombre: item.name,
+        es_obligatorio: item.required ?? true,
+        descripcion: item.description || '',
+        fecha_limite: localDate(dueDate),
+        peso: Number(item.weight),
+        orden: index + 1,
+      };
+    });
 
-    setDeliverables((current) => [...current, ...newDeliverables])
-
-    return {
-      ok: true,
-      planId,
+    try {
+      const res = await apiFetch(`/api/projects/${projectId}/deliverables/plan`, {
+        method: 'POST',
+        body: JSON.stringify({
+          project_id: Number(projectId),
+          items,
+        }),
+      });
+      await syncProjectDeliverables(projectId);
+      return { ok: true, planId: res?.id ?? Number(projectId) };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err.message || 'No se pudo crear el plan desde la plantilla.',
+      };
     }
   }
 
-  function saveDeliverable(projectId, values, deliverableId = null) {
-    if (!canDefinePlan(projectId)) return { ok: false, message: 'Solo el asesor activo puede modificar este plan.' }
-    const errors = validateDeliverable(values)
-    if (Object.keys(errors).length) return validationFailure(errors)
-    const plan = getPlanByProject(projectId)
-
-    if (!plan) {
-      return {
-        ok: false,
-        type: 'no-plan',
-      }
+  async function saveDeliverable(projectId, values, deliverableId = null) {
+    if (!canDefinePlan(projectId)) {
+      return { ok: false, message: 'Solo el asesor activo puede modificar este plan.' };
     }
 
-    const weight = Number(values.weight)
+    const errors = validateDeliverable(values);
+    if (Object.keys(errors).length) return validationFailure(errors);
 
+    const weight = Number(values.weight);
     if (!values.name?.trim() || !values.due_date || weight <= 0) {
-      return {
-        ok: false,
-        message: 'Completa nombre, fecha y peso.',
-      }
+      return { ok: false, message: 'Completa nombre, fecha y peso.' };
     }
 
-    const projectDeliverables = getDeliverablesByProject(projectId)
-
+    const projectDeliverables = getDeliverablesByProject(projectId);
     const otherWeight = projectDeliverables
-      .filter((item) => item.id !== Number(deliverableId))
-      .reduce((sum, item) => sum + Number(item.weight), 0)
+      .filter((item) => Number(item.id) !== Number(deliverableId))
+      .reduce((sum, item) => sum + Number(item.weight), 0);
 
     if (otherWeight + weight > 100) {
       return {
         ok: false,
         type: 'weight-over',
         total: otherWeight + weight,
+      };
+    }
+
+    const payload = {
+      project_id: Number(projectId),
+      nombre: values.name.trim(),
+      es_obligatorio: values.required ?? true,
+      descripcion: values.description?.trim() || '',
+      fecha_limite: values.due_date,
+      peso: weight,
+    };
+
+    try {
+      if (deliverableId) {
+        await apiFetch(`/api/deliverables/${deliverableId}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiFetch(`/api/projects/${projectId}/deliverables`, {
+          method: 'POST',
+          body: JSON.stringify({
+            ...payload,
+            orden: projectDeliverables.length + 1,
+          }),
+        });
       }
+      await syncProjectDeliverables(projectId);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message || 'No se pudo guardar el entregable.' };
     }
-
-    if (deliverableId) {
-      const currentDeliverable = deliverables.find(
-        (item) => item.id === Number(deliverableId)
-      )
-      if (!currentDeliverable || currentDeliverable.delivery_plan_id !== plan.id) return { ok: false, message: 'El entregable no pertenece a este plan.' }
-
-      if (currentDeliverable?.status === 'Aprobado') {
-        return {
-          ok: false,
-          type: 'approved',
-        }
-      }
-
-      setDeliverables((current) => {
-        return current.map((item) => {
-          if (item.id === Number(deliverableId)) {
-            return {
-              ...item,
-              name: values.name.trim(),
-              description: values.description?.trim() || '',
-              due_date: values.due_date,
-              weight,
-              required: Boolean(values.required),
-            }
-          }
-
-          return item
-        })
-      })
-
-      return { ok: true }
-    }
-
-    const deliverable = {
-      id: nextId(deliverables),
-      delivery_plan_id: plan.id,
-      name: values.name.trim(),
-      description: values.description?.trim() || '',
-      due_date: values.due_date,
-      weight,
-      required: Boolean(values.required),
-      position: projectDeliverables.length + 1,
-      status: 'Pendiente',
-    }
-
-    setDeliverables((current) => [...current, deliverable])
-
-    return { ok: true }
   }
 
-  function deleteDeliverable(deliverableId) {
+  async function deleteDeliverable(deliverableId) {
     const deliverable = deliverables.find(
-      (item) => item.id === Number(deliverableId)
-    )
-    const plan = deliveryPlans.find(item => item.id === deliverable?.delivery_plan_id)
-    if (!plan || !canDefinePlan(plan.final_project_id)) return { ok: false, message: 'No puedes modificar este plan.' }
+      (item) => Number(item.id) === Number(deliverableId)
+    );
+    const plan = deliveryPlans.find(
+      (item) => Number(item.id) === Number(deliverable?.delivery_plan_id)
+    );
 
-    if (!deliverable) {
-      return { ok: false }
+    if (!plan || !canDefinePlan(plan.final_project_id)) {
+      return { ok: false, message: 'No puedes modificar este plan.' };
     }
 
-    if (deliverable.status === 'Aprobado') {
-      return {
-        ok: false,
-        type: 'approved',
+    try {
+      await apiFetch(`/api/deliverables/${deliverableId}`, {
+        method: 'DELETE',
+      });
+      await syncProjectDeliverables(plan.final_project_id);
+      return { ok: true };
+    } catch (err) {
+      const msg = err.message || 'No se pudo eliminar el entregable.';
+      if (
+        msg.toLowerCase().includes('avance') ||
+        msg.toLowerCase().includes('envío') ||
+        msg.toLowerCase().includes('envio')
+      ) {
+        return { ok: false, type: 'has-advances', message: msg };
       }
-    }
-
-    const hasAdvances = advances.some(
-      (item) => item.deliverable_id === deliverable.id
-    )
-
-    if (hasAdvances) {
-      return {
-        ok: false,
-        type: 'has-advances',
+      if (msg.toLowerCase().includes('aprobado')) {
+        return { ok: false, type: 'approved', message: msg };
       }
+      return { ok: false, message: msg };
     }
-
-    setDeliverables((current) => {
-      return current
-        .filter((item) => item.id !== deliverable.id)
-        .map((item) => {
-          const shouldMovePosition =
-            item.delivery_plan_id === deliverable.delivery_plan_id &&
-            item.position > deliverable.position
-
-          if (shouldMovePosition) {
-            return {
-              ...item,
-              position: item.position - 1,
-            }
-          }
-
-          return item
-        })
-    })
-
-    return { ok: true }
   }
 
   function getAdvancesByDeliverable(deliverableId) {
     return advances
-      .filter((item) => item.deliverable_id === Number(deliverableId))
-      .sort((a, b) => b.version_number - a.version_number)
+      .filter((item) => Number(item.deliverable_id) === Number(deliverableId))
+      .sort((a, b) => b.version_number - a.version_number);
   }
 
-  function submitAdvance(deliverableId, documentUrl, description) {
+  async function submitAdvance(deliverableId, documentUrl, description) {
     const deliverable = deliverables.find(
-      (item) => item.id === Number(deliverableId)
-    )
-
+      (item) => Number(item.id) === Number(deliverableId)
+    );
     if (!deliverable) {
+      return { ok: false, message: 'Entregable no encontrado.' };
+    }
+
+    const plan = deliveryPlans.find(
+      (item) => Number(item.id) === Number(deliverable.delivery_plan_id)
+    );
+    if (!plan || !canSubmitToProject(plan.final_project_id)) {
       return {
         ok: false,
-        message: 'Entregable no encontrado.',
-      }
+        message:
+          'Solo los integrantes pueden presentar avances de un trabajo en desarrollo.',
+      };
     }
-    const plan = deliveryPlans.find(item => item.id === deliverable.delivery_plan_id)
-    if (!plan || !canSubmitToProject(plan.final_project_id)) return { ok: false, message: 'Solo los integrantes pueden presentar avances de un trabajo en desarrollo.' }
-    const total = getDeliverablesByProject(plan.final_project_id).reduce((sum, item) => sum + Number(item.weight), 0)
-    if (Math.abs(total - 100) > 0.000001) return { ok: false, message: 'El asesor debe completar los pesos del plan hasta 100% antes de recibir avances.' }
-    const errors = {}
+
+    const total = getDeliverablesByProject(plan.final_project_id).reduce(
+      (sum, item) => sum + Number(item.weight),
+      0
+    );
+    if (Math.abs(total - 100) > 0.000001) {
+      return {
+        ok: false,
+        message:
+          'El asesor debe completar los pesos del plan hasta 100% antes de recibir avances.',
+      };
+    }
+
+    const errors = {};
     try {
-      const url = new URL(documentUrl.trim())
-      if (!['http:', 'https:'].includes(url.protocol)) errors.document_url = 'Usa un enlace http:// o https:// válido.'
-    } catch { errors.document_url = 'Ingresa un enlace válido al documento.' }
-    if (description.trim().length < 20) errors.description = 'Describe el avance con al menos 20 caracteres.'
-    if (Object.keys(errors).length) return validationFailure(errors)
-
-    if (!/^https?:\/\//i.test(documentUrl.trim())) {
-      return {
-        ok: false,
-        message: 'Ingresa un enlace válido que empiece con http:// o https://.',
+      const url = new URL(documentUrl.trim());
+      if (!['http:', 'https:'].includes(url.protocol)) {
+        errors.document_url = 'Usa un enlace http:// o https:// válido.';
       }
+    } catch {
+      errors.document_url = 'Ingresa un enlace válido al documento.';
     }
-
     if (description.trim().length < 20) {
+      errors.description = 'Describe el avance con al menos 20 caracteres.';
+    }
+    if (Object.keys(errors).length) return validationFailure(errors);
+
+    try {
+      const created = await apiFetch(`/api/deliverables/${deliverableId}/submissions`, {
+        method: 'POST',
+        body: JSON.stringify({
+          deliverable_id: Number(deliverableId),
+          enlace_documento: documentUrl.trim(),
+          descripcion: description.trim(),
+        }),
+      });
+      await syncProjectDeliverables(plan.final_project_id);
+      const late = localDate() > deliverable.due_date;
       return {
-        ok: false,
-        message: 'Describe brevemente el contenido del avance.',
-      }
-    }
-
-    if (deliverable.status === 'Aprobado') {
-      return {
-        ok: false,
-        message: 'El entregable ya fue aprobado.',
-      }
-    }
-
-    const previousAdvances = getAdvancesByDeliverable(deliverable.id)
-
-    if (previousAdvances.length > 0) {
-      const latestReview = advanceReviews.find(
-        (item) => item.advance_id === previousAdvances[0].id
-      )
-
-      if (!latestReview || latestReview.result !== 'Observado') {
-        return {
-          ok: false,
-          message: 'Solo puedes subir una nueva versión cuando la anterior haya sido observada.',
-        }
-      }
-    }
-
-    const submittedAt = new Date().toISOString()
-
-    const advance = {
-      id: nextId(advances),
-      deliverable_id: deliverable.id,
-      student_id: currentStudent.id,
-      version_number: previousAdvances.length + 1,
-      document_url: documentUrl.trim(),
-      description: description.trim(),
-      submitted_at: submittedAt,
-    }
-
-    setAdvances((current) => [...current, advance])
-
-    const late = localDate() > deliverable.due_date
-
-    setDeliverables((current) => {
-      return current.map((item) => {
-        if (item.id === deliverable.id) {
-          return {
-            ...item,
-            status: late ? 'Entregado con retraso' : 'Entregado',
-          }
-        }
-
-        return item
-      })
-    })
-
-    return {
-      ok: true,
-      late,
-      advance,
+        ok: true,
+        late,
+        advance: normalizeSubmission(created, deliverable.id),
+      };
+    } catch (err) {
+      return { ok: false, message: err.message || 'No se pudo enviar el avance.' };
     }
   }
 
   function getProjectProgress(projectId) {
-    const projectDeliverables = getDeliverablesByProject(projectId)
-
-    if (!projectDeliverables.length) return 0
-
+    const projectDeliverables = getDeliverablesByProject(projectId);
+    if (!projectDeliverables.length) return 0;
     return projectDeliverables
       .filter((item) => item.status === 'Aprobado')
-      .reduce((sum, item) => sum + Number(item.weight), 0)
+      .reduce((sum, item) => sum + Number(item.weight), 0);
   }
 
   const value = {
@@ -365,6 +417,10 @@ export function DeliverableProvider({ children }) {
     deliveryPlans,
     deliverables,
     advances,
+    loadingDeliverables,
+    deliverableError,
+    refreshAllDeliverables,
+    syncProjectDeliverables,
     getPlanByProject,
     getDeliverablesByProject,
     createPlanFromTemplate,
@@ -375,15 +431,13 @@ export function DeliverableProvider({ children }) {
     getProjectProgress,
     canDefinePlan,
     canSubmitToProject,
-  }
+  };
 
   return (
-    <DeliverableContext.Provider value={value}>
-      {children}
-    </DeliverableContext.Provider>
-  )
+    <DeliverableContext.Provider value={value}>{children}</DeliverableContext.Provider>
+  );
 }
 
 export function useDeliverables() {
-  return useContext(DeliverableContext)
+  return useContext(DeliverableContext);
 }

@@ -1,5 +1,5 @@
-import TfcHeader from './TfcHeader'
+import TfcHeader from './TfcHeader';
 
 export default function CabeceraStudent() {
-  return <TfcHeader role="student" />
+  return <TfcHeader role="student" />;
 }

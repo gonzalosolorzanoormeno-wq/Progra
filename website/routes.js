@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import * as api from './apis.js';
 import * as controller from './controllers.js';
 
 const router = Router();
@@ -20,11 +19,5 @@ router.get('/pagina-no-encontrada', controller.tfc);
 router.get('/coordinator', controller.tfc);
 router.get('/coordinator/cuenta', controller.tfc);
 router.get('/coordinator/{*path}', controller.tfc);
-
-// Se conservan algunas rutas antiguas de la plantilla como referencia.
-router.get('/legacy/home', controller.home);
-router.get('/legacy/register', controller.register);
-router.get('/legacy/login', controller.login);
-router.get('/api/v1/sessions', api.sessionInfo);
 
 export default router;

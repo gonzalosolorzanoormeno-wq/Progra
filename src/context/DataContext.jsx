@@ -1,88 +1,23 @@
-import { createContext, useContext } from 'react'
-import seed from '../data/data.json'
-import { useSavedState } from '../hooks/useSavedState'
+import { createContext, useContext } from 'react';
+import catalogs from '../data/catalogs.json';
 
-const DataContext = createContext()
+const DataContext = createContext();
+
+// Solo los catálogos y plantillas son estáticos. Los datos de las historias
+// se consultan y modifican mediante los servicios de Express y PostgreSQL.
+const value = {
+  careers: catalogs.careers,
+  departments: catalogs.departments,
+  academicDegrees: catalogs.academic_degrees,
+  researchLines: catalogs.research_lines,
+  deliveryPlanTemplates: catalogs.delivery_plan_templates,
+  semester: catalogs.semester,
+};
 
 export function DataProvider({ children }) {
-  const [users, setUsers] = useSavedState('users', seed.users)
-  const [students, setStudents] = useSavedState('students', seed.students)
-  const [advisors, setAdvisors] = useSavedState('advisors', seed.advisors)
-  const [invitations, setInvitations] = useSavedState('invitations', seed.invitations)
-
-  const [finalProjects, setFinalProjects] = useSavedState('projects', seed.final_projects)
-  const [projectMembers, setProjectMembers] = useSavedState('members', seed.project_members)
-
-  const [advisorRequests, setAdvisorRequests] = useSavedState(
-    'advisor_requests',
-    seed.advisor_requests
-  )
-  const [advisorships, setAdvisorships] = useSavedState(
-    'advisorships',
-    seed.advisorships
-  )
-
-  const [deliveryPlans, setDeliveryPlans] = useSavedState(
-    'delivery_plans',
-    seed.delivery_plans
-  )
-  const [deliverables, setDeliverables] = useSavedState(
-    'deliverables',
-    seed.deliverables
-  )
-  const [advances, setAdvances] = useSavedState('advances', seed.advances)
-
-  const [advanceReviews, setAdvanceReviews] = useSavedState(
-    'advance_reviews',
-    seed.advance_reviews
-  )
-  const [advanceComments, setAdvanceComments] = useSavedState(
-    'advance_comments',
-    seed.advance_comments
-  )
-
-  const value = {
-    users,
-    setUsers,
-    students,
-    setStudents,
-    advisors,
-    setAdvisors,
-    invitations,
-    setInvitations,
-    finalProjects,
-    setFinalProjects,
-    projectMembers,
-    setProjectMembers,
-    advisorRequests,
-    setAdvisorRequests,
-    advisorships,
-    setAdvisorships,
-    deliveryPlans,
-    setDeliveryPlans,
-    deliverables,
-    setDeliverables,
-    advances,
-    setAdvances,
-    advanceReviews,
-    setAdvanceReviews,
-    advanceComments,
-    setAdvanceComments,
-    careers: seed.careers,
-    departments: seed.departments,
-    academicDegrees: seed.academic_degrees,
-    researchLines: seed.research_lines,
-    deliveryPlanTemplates: seed.delivery_plan_templates,
-    semester: seed.semester,
-  }
-
-  return (
-    <DataContext.Provider value={value}>
-      {children}
-    </DataContext.Provider>
-  )
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 
 export function useData() {
-  return useContext(DataContext)
+  return useContext(DataContext);
 }

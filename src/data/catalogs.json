@@ -1,0 +1,96 @@
+{
+  "semester": "2026-2",
+  "careers": [
+    {
+      "id": 1,
+      "name": "Ingeniería de Sistemas"
+    },
+    {
+      "id": 2,
+      "name": "Ingeniería Industrial"
+    },
+    {
+      "id": 3,
+      "name": "Ingeniería Civil"
+    }
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Ingeniería de Sistemas"
+    },
+    {
+      "id": 2,
+      "name": "Ingeniería Industrial"
+    },
+    {
+      "id": 3,
+      "name": "Estudios Generales"
+    }
+  ],
+  "academic_degrees": ["Ingeniero", "Magíster", "Doctor", "Doctora"],
+  "research_lines": [
+    {
+      "id": 1,
+      "name": "Ciencia de datos aplicada"
+    },
+    {
+      "id": 2,
+      "name": "Innovación educativa"
+    },
+    {
+      "id": 3,
+      "name": "Automatización y control"
+    },
+    {
+      "id": 4,
+      "name": "Gestión de operaciones"
+    },
+    {
+      "id": 5,
+      "name": "Sostenibilidad urbana"
+    },
+    {
+      "id": 6,
+      "name": "Ingeniería de software"
+    }
+  ],
+  "delivery_plan_templates": [
+    {
+      "id": 1,
+      "name": "Plantilla estándar TFC 2026-2",
+      "items": [
+        {
+          "name": "Plan de investigación",
+          "description": "Planteamiento, antecedentes y plan de trabajo.",
+          "weight": 15,
+          "required": true
+        },
+        {
+          "name": "Marco teórico",
+          "description": "Fundamentos y revisión de literatura.",
+          "weight": 20,
+          "required": true
+        },
+        {
+          "name": "Diseño metodológico",
+          "description": "Método, variables, instrumentos y procedimiento.",
+          "weight": 20,
+          "required": true
+        },
+        {
+          "name": "Resultados preliminares",
+          "description": "Resultados parciales y análisis inicial.",
+          "weight": 20,
+          "required": true
+        },
+        {
+          "name": "Informe final",
+          "description": "Documento integrado listo para evaluación final.",
+          "weight": 25,
+          "required": true
+        }
+      ]
+    }
+  ]
+}

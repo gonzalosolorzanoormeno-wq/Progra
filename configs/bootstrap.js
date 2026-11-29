@@ -13,7 +13,13 @@ import crypto from 'crypto';
 
 import websiteRoutes from '../website/routes.js';
 import adminRoutes from '../admin/configs/routes.js';
-import { notFoundHandler, viewFlash, viewEnv, viewSession, viewHelpers } from './middlewares.js';
+import {
+  notFoundHandler,
+  viewFlash,
+  viewEnv,
+  viewSession,
+  viewHelpers,
+} from './middlewares.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,8 +31,9 @@ dotenv.config();
 const isVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true';
 
 export default function bootstrap(app) {
+  app.set('trust proxy', 1);
   // Logs - solo en desarrollo o si está activado
-  if (process.env.NODE_ENV !== 'production' || process.env.LOGGING === 'true') {
+  if (process.env.NODE_ENV === 'development' || process.env.LOGGING === 'true') {
     app.use(morgan('dev'));
   }
 
@@ -36,19 +43,22 @@ export default function bootstrap(app) {
 
   // CORS middleware - Configurar para Vercel
   app.use((req, res, next) => {
-    const allowedOrigins = process.env.CORS_ORIGIN 
-      ? process.env.CORS_ORIGIN.split(',') 
+    const allowedOrigins = process.env.CORS_ORIGIN
+      ? process.env.CORS_ORIGIN.split(',')
       : ['https://*.vercel.app', 'http://localhost:4000', 'http://localhost:3000'];
-    
+
     const origin = req.headers.origin;
-    if (allowedOrigins.includes('*') || (origin && allowedOrigins.some(allowed => origin.includes(allowed.replace('*', ''))))) {
+    if (
+      allowedOrigins.includes('*') ||
+      (origin && allowedOrigins.some((allowed) => origin === allowed))
+    ) {
       res.header('Access-Control-Allow-Origin', origin || '*');
     }
-    
-    res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+
+    res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization');
     res.header('Access-Control-Allow-Credentials', 'true');
-    
+
     if (req.method === 'OPTIONS') {
       return res.sendStatus(200);
     }
@@ -56,9 +66,7 @@ export default function bootstrap(app) {
   });
 
   // Configuración de sesiones - Adaptada para Vercel
-  const sessionPath = isVercel 
-    ? '/tmp/sessions' 
-    : path.join(__dirname, '../../sessions');
+  const sessionPath = isVercel ? '/tmp/sessions' : path.join(__dirname, '../.sessions');
 
   // Crear directorio de sesiones (solo en local)
   if (!isVercel && !fs.existsSync(sessionPath)) {
@@ -74,8 +82,8 @@ export default function bootstrap(app) {
       secure: process.env.NODE_ENV === 'production',
       maxAge: 1000 * 60 * 60 * 24,
       httpOnly: true,
-      sameSite: 'lax'
-    }
+      sameSite: 'lax',
+    },
   };
 
   // En Vercel, usar store con path de /tmp
@@ -84,19 +92,19 @@ export default function bootstrap(app) {
     if (!fs.existsSync('/tmp/sessions')) {
       fs.mkdirSync('/tmp/sessions', { recursive: true });
     }
-    
+
     sessionConfig.store = new FileStoreSession({
       path: '/tmp/sessions',
       retries: 0,
       ttl: 60 * 60 * 24,
-      reapInterval: 60 * 60 // Limpiar cada hora
+      reapInterval: 60 * 60, // Limpiar cada hora
     });
   } else {
     // En local, usar el path normal
     sessionConfig.store = new FileStoreSession({
       path: sessionPath,
       retries: 0,
-      ttl: 60 * 60 * 24
+      ttl: 60 * 60 * 24,
     });
   }
 
@@ -120,7 +128,7 @@ export default function bootstrap(app) {
   if (fs.existsSync(distPath)) {
     app.use('/dist', express.static(distPath));
   }
-  
+
   const publicPath = path.join(__dirname, '../public');
   if (fs.existsSync(publicPath)) {
     app.use(express.static(publicPath));
@@ -152,4 +160,11 @@ export default function bootstrap(app) {
 
   // Middleware 404
   app.use(notFoundHandler);
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    const status = error.status || 500;
+    res
+      .status(status)
+      .json({ error: status === 500 ? 'Error interno del servidor.' : error.message });
+  });
 }

@@ -1,39 +1,30 @@
 // vite.config.js
-import { defineConfig, loadEnv } from 'vite'
-import react from '@vitejs/plugin-react'
-import { resolve } from 'path'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'path';
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
-  const shouldMinify = env.VITE_MINIFY === 'true'
-  const minSuffix = shouldMinify ? '.min' : ''
-
+export default defineConfig(() => {
   return {
-    base: '/dist/', 
+    base: '/dist/',
     publicDir: false,
-    plugins: [
-      react()
-    ],
+    plugins: [react()],
     build: {
       emptyOutDir: true,
       outDir: 'public/dist',
-      minify: shouldMinify,
+      minify: false,
       rollupOptions: {
         input: {
-          'public': resolve(__dirname, 'src/entries/public.jsx'),
-          'web': resolve(__dirname, 'src/entries/web.jsx'),
-          'admin': resolve(__dirname, 'src/entries/admin.jsx'),
-          'owner': resolve(__dirname, 'src/entries/owner.jsx'),
-          'enterprise': resolve(__dirname, 'src/entries/enterprise.jsx'),
-          'student': resolve(__dirname, 'src/entries/student.jsx'),
-          'advisor': resolve(__dirname, 'src/entries/advisor.jsx'),
+          public: resolve(__dirname, 'src/entries/public.jsx'),
+          web: resolve(__dirname, 'src/entries/web.jsx'),
+          student: resolve(__dirname, 'src/entries/student.jsx'),
+          advisor: resolve(__dirname, 'src/entries/advisor.jsx'),
         },
         output: {
-          entryFileNames: `js/[name]${minSuffix}.js`,
-          chunkFileNames: `js/[name]${minSuffix}.js`,
+          entryFileNames: 'js/[name].js',
+          chunkFileNames: 'js/[name].js',
           assetFileNames: (assetInfo) => {
             if (assetInfo.name && assetInfo.name.endsWith('.css')) {
-              return `css/[name]${minSuffix}[extname]`;
+              return 'css/[name][extname]';
             }
             return `assets/[name]-[hash][extname]`;
           },
@@ -44,8 +35,8 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       proxy: {
         '/api': 'http://localhost:4000',
-        '/healthz': 'http://localhost:4000'
-      }
-    }
-  }
-})
+        '/healthz': 'http://localhost:4000',
+      },
+    },
+  };
+});

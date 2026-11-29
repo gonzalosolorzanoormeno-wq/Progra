@@ -1,118 +1,133 @@
-import { useMemo, useState } from 'react'
-import EmptyState from '../../components/EmptyState'
-import StatusTag from '../../components/StatusTag'
-import TfcModal from '../../components/TfcModal'
-import FieldError from '../../components/FieldError'
-import { useAdvisors } from '../../context/AdvisorContext'
-import { useAuth } from '../../context/AuthContext'
-import { useProjects } from '../../context/ProjectContext'
+import { useMemo, useState } from 'react';
+import EmptyState from '../../components/EmptyState';
+import StatusTag from '../../components/StatusTag';
+import TfcModal from '../../components/TfcModal';
+import FieldError from '../../components/FieldError';
+import { useAdvisors } from '../../context/AdvisorContext';
+import { useAuth } from '../../context/AuthContext';
+import { useProjects } from '../../context/ProjectContext';
 
 export default function SolicitudesRecibidas() {
-  const {
-    currentAdvisor,
-    students,
-  } = useAuth()
+  const { currentAdvisor, students } = useAuth();
 
   const {
     advisorRequests,
     getAvailableCapacity,
     acceptAdvisorRequest,
     rejectAdvisorRequest,
-  } = useAdvisors()
+  } = useAdvisors();
 
-  const { finalProjects } = useProjects()
+  const { finalProjects } = useProjects();
 
-  const [tab, setTab] = useState('pending')
-  const [requestToReject, setRequestToReject] = useState(null)
-  const [reason, setReason] = useState('')
-  const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
+  const [tab, setTab] = useState('pending');
+  const [requestToReject, setRequestToReject] = useState(null);
+  const [reason, setReason] = useState('');
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [processingId, setProcessingId] = useState(null);
 
   const rows = useMemo(() => {
     return advisorRequests
       .filter((request) => {
-        const belongsToAdvisor = request.advisor_id === currentAdvisor?.id
-        const matchesTab = tab === 'pending'
-          ? request.status === 'Pendiente'
-          : request.status !== 'Pendiente'
+        const belongsToAdvisor = request.advisor_id === currentAdvisor?.id;
+        const matchesTab =
+          tab === 'pending'
+            ? request.status === 'Pendiente'
+            : request.status !== 'Pendiente';
 
-        return belongsToAdvisor && matchesTab
+        return belongsToAdvisor && matchesTab;
       })
       .sort((a, b) => {
-        return new Date(b.requested_at) - new Date(a.requested_at)
-      })
-  }, [advisorRequests, currentAdvisor, tab])
+        return new Date(b.requested_at) - new Date(a.requested_at);
+      });
+  }, [advisorRequests, currentAdvisor, tab]);
 
-  const availableCapacity = getAvailableCapacity(currentAdvisor?.id)
+  const availableCapacity = getAvailableCapacity(currentAdvisor?.id);
 
   const pendingCount = advisorRequests.filter((request) => {
-    return (
-      request.advisor_id === currentAdvisor?.id &&
-      request.status === 'Pendiente'
-    )
-  }).length
+    return request.advisor_id === currentAdvisor?.id && request.status === 'Pendiente';
+  }).length;
 
   function getProject(id) {
-    return finalProjects.find((project) => project.id === id)
+    const known = finalProjects.find((project) => project.id === id);
+    const stored = advisorRequests.find(
+      (request) => request.final_project_id === id
+    )?.project;
+    return (
+      known ||
+      (stored ? { id: stored.id, title: stored.titulo, code: stored.codigo } : null)
+    );
   }
 
   function getRequester(id) {
-    return students.find((student) => student.id === id)
+    const known = students.find((student) => student.id === id);
+    const member = advisorRequests
+      .flatMap((request) => request.project?.members || [])
+      .find((item) => item.student_id === id);
+    const user = member?.student?.user;
+    return (
+      known ||
+      (user
+        ? {
+            names: user.nombres,
+            last_names: user.apellidos,
+            code: member.student.codigo_alumno,
+          }
+        : null)
+    );
   }
 
-  function acceptRequest(id) {
-    setError('')
+  async function acceptRequest(id) {
+    setError('');
+    setProcessingId(id);
 
-    const result = acceptAdvisorRequest(id)
+    const result = await acceptAdvisorRequest(id);
+
+    setProcessingId(null);
 
     if (!result.ok) {
       if (result.type === 'no-capacity') {
-        setError(
-          'Tu cupo está completo. Termina una asesoría antes de aceptar otra.'
-        )
+        setError('Tu cupo está completo. Termina una asesoría antes de aceptar otra.');
       } else {
-        setError('No se pudo aceptar la solicitud.')
+        setError(result.message || 'No se pudo aceptar la solicitud.');
       }
-      return
+      return;
     }
 
-    setNotice(
-      'Solicitud aceptada. El trabajo ahora aparece en Mis asesorados.'
-    )
+    setNotice('Solicitud aceptada. El trabajo ahora aparece en Mis asesorados.');
   }
 
   function openReject(request) {
-    setRequestToReject(request)
-    setReason('')
-    setError('')
+    setRequestToReject(request);
+    setReason('');
+    setError('');
   }
 
-  function confirmReject() {
+  async function confirmReject() {
     if (reason.trim().length < 10) {
-      setError('El motivo debe tener al menos 10 caracteres.')
-      return
+      setError('El motivo debe tener al menos 10 caracteres.');
+      return;
     }
 
-    const result = rejectAdvisorRequest(
-      requestToReject.id,
-      reason
-    )
+    setProcessingId(requestToReject.id);
+
+    const result = await rejectAdvisorRequest(requestToReject.id, reason);
+
+    setProcessingId(null);
 
     if (!result.ok) {
-      setError(result.message)
-      return
+      setError(result.message);
+      return;
     }
 
-    setRequestToReject(null)
-    setReason('')
-    setNotice('Solicitud rechazada y motivo registrado.')
+    setRequestToReject(null);
+    setReason('');
+    setNotice('Solicitud rechazada y motivo registrado.');
   }
 
   return (
     <section className="app-page">
-      <div className="breadcrumb">
-        Inicio › Solicitudes
-      </div>
+      <div className="breadcrumb">Inicio › Solicitudes</div>
 
       <div className="page-title">
         <div>
@@ -139,33 +154,25 @@ export default function SolicitudesRecibidas() {
         </div>
       </div>
 
-      {notice && (
-        <div className="tfc-alert success">
-          {notice}
-        </div>
-      )}
+      {notice && <div className="tfc-alert success">{notice}</div>}
 
-      {error && !requestToReject && (
-        <div className="tfc-alert danger">
-          {error}
-        </div>
-      )}
+      {error && !requestToReject && <div className="tfc-alert danger">{error}</div>}
 
       {availableCapacity === 0 && tab === 'pending' && (
         <div className="tfc-alert warning">
-          <b>
-            Cupo completo · 0 de {currentAdvisor?.max_capacity}
-          </b>
+          <b>Cupo completo · 0 de {currentAdvisor?.max_capacity}</b>
           <br />
-          Para aceptar una nueva solicitud debes terminar una asesoría vigente. Los botones de aceptar quedan deshabilitados.
+          Para aceptar una nueva solicitud debes terminar una asesoría vigente. Los
+          botones de aceptar quedan deshabilitados.
         </div>
       )}
 
       {rows.length > 0 ? (
         <div className="request-list">
           {rows.map((request) => {
-            const project = getProject(request.final_project_id)
-            const student = getRequester(request.requested_by_student_id)
+            const project = getProject(request.final_project_id);
+            const student = getRequester(request.requested_by_student_id);
+            const busy = processingId === request.id;
 
             return (
               <article className="tfc-card request-card" key={request.id}>
@@ -180,9 +187,7 @@ export default function SolicitudesRecibidas() {
                   <StatusTag value={request.status} />
                 </div>
 
-                <blockquote>
-                  “{request.message}”
-                </blockquote>
+                <blockquote>“{request.message}”</blockquote>
 
                 <div className="request-foot">
                   <small>
@@ -194,6 +199,7 @@ export default function SolicitudesRecibidas() {
                     <div>
                       <button
                         className="tfc-btn danger-outline small"
+                        disabled={busy}
                         onClick={() => openReject(request)}
                       >
                         Rechazar
@@ -201,22 +207,20 @@ export default function SolicitudesRecibidas() {
 
                       <button
                         className="tfc-btn primary small"
-                        disabled={availableCapacity === 0}
+                        disabled={availableCapacity === 0 || busy}
                         onClick={() => acceptRequest(request.id)}
                       >
-                        Aceptar asesoría
+                        {busy ? 'Procesando...' : 'Aceptar asesoría'}
                       </button>
                     </div>
                   ) : (
                     request.response_reason && (
-                      <small>
-                        Motivo: {request.response_reason}
-                      </small>
+                      <small>Motivo: {request.response_reason}</small>
                     )
                   )}
                 </div>
               </article>
-            )
+            );
           })}
         </div>
       ) : (
@@ -233,13 +237,11 @@ export default function SolicitudesRecibidas() {
               : 'Las solicitudes aceptadas o rechazadas aparecerán aquí.'
           }
           action={
-            tab === 'pending'
-              ? (
-                <a className="tfc-btn outline" href="/advisor/ficha">
-                  Revisar mi ficha
-                </a>
-              )
-              : null
+            tab === 'pending' ? (
+              <a className="tfc-btn outline" href="/advisor/ficha">
+                Revisar mi ficha
+              </a>
+            ) : null
           }
         />
       )}
@@ -249,23 +251,23 @@ export default function SolicitudesRecibidas() {
           title="Rechazar solicitud"
           eyebrow="HU-3 · Asesor"
           onClose={() => setRequestToReject(null)}
-          footer={(
+          footer={
             <>
-              <button
-                className="tfc-btn ghost"
-                onClick={() => setRequestToReject(null)}
-              >
+              <button className="tfc-btn ghost" onClick={() => setRequestToReject(null)}>
                 Cancelar
               </button>
 
               <button
                 className="tfc-btn danger"
+                disabled={processingId === requestToReject.id}
                 onClick={confirmReject}
               >
-                Rechazar solicitud
+                {processingId === requestToReject.id
+                  ? 'Rechazando...'
+                  : 'Rechazar solicitud'}
               </button>
             </>
-          )}
+          }
         >
           <label>
             Motivo del rechazo
@@ -278,13 +280,12 @@ export default function SolicitudesRecibidas() {
             <FieldError error={error} />
           </label>
 
-
-
           <div className="tfc-alert info">
-            El estudiante podrá consultar el motivo y enviar una nueva solicitud a otro asesor.
+            El estudiante podrá consultar el motivo y enviar una nueva solicitud a otro
+            asesor.
           </div>
         </TfcModal>
       )}
     </section>
-  )
+  );
 }

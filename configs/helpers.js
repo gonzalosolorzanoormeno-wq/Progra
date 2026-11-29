@@ -5,8 +5,8 @@ export function hasRole(session, roleName) {
     return false;
   }
 
-  return session.roles.some(role => 
-    role?.name?.toLowerCase() === roleName?.toLowerCase()
+  return session.roles.some(
+    (role) => role?.name?.toLowerCase() === roleName?.toLowerCase()
   );
 }
 
@@ -18,15 +18,15 @@ export function roleHasPermission(session, roleName, permissionName) {
   const normalizedRole = roleName.trim().toLowerCase();
   const normalizedPermission = permissionName.trim().toLowerCase();
 
-  const role = session.roles.find(r =>
-    r?.name?.trim().toLowerCase() === normalizedRole
+  const role = session.roles.find(
+    (r) => r?.name?.trim().toLowerCase() === normalizedRole
   );
 
   if (!role?.permissions?.length) {
     return false;
   }
 
-  return role.permissions.some(permission =>
-    permission?.name?.trim().toLowerCase() === normalizedPermission
+  return role.permissions.some(
+    (permission) => permission?.name?.trim().toLowerCase() === normalizedPermission
   );
 }

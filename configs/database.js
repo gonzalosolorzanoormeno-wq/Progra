@@ -15,19 +15,21 @@ const sequelize = new Sequelize(
     port: process.env.DB_PORT || 5432,
     dialect: 'postgres',
     dialectModule: pg, // <-- Asignar directamente el conector
-    logging: process.env.NODE_ENV !== 'production' ? console.log : false,
+    logging: process.env.SQL_LOGGING === 'true' ? console.log : false,
     pool: {
-      max: 2, // Se reduce para entornos Serverless para no agotar el pool de Supabase
+      max: Number(process.env.DB_POOL_MAX) || 5, // Se reduce para entornos Serverless para no agotar el pool de Supabase
       min: 0,
       acquire: 30000,
-      idle: 10000
+      idle: 10000,
     },
-    dialectOptions: isSSL ? {
-      ssl: {
-        require: true,
-        rejectUnauthorized: false
-      }
-    } : {}
+    dialectOptions: isSSL
+      ? {
+          ssl: {
+            require: true,
+            rejectUnauthorized: false,
+          },
+        }
+      : {},
   }
 );
 

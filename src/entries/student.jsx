@@ -1,32 +1,27 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import {
-  BrowserRouter,
-  Navigate,
-  Outlet,
-  Route,
-  Routes,
-} from 'react-router-dom'
+import DataLoadError from '../components/DataLoadError';
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 
-import NoEncontrado from '../pages/public/NoEncontrado'
-import ProtectedRole from '../components/ProtectedRole'
-import { TfcProvider } from '../context/TfcContext'
-import FooterStudent from '../partials/FooterStudent'
-import CabeceraStudent from '../partials/CabeceraStudent'
+import NoEncontrado from '../pages/public/NoEncontrado';
+import ProtectedRole from '../components/ProtectedRole';
+import { TfcProvider } from '../context/TfcContext';
+import FooterStudent from '../partials/FooterStudent';
+import CabeceraStudent from '../partials/CabeceraStudent';
 
-import AlertasEntregables from '../pages/students/AlertasEntregables'
-import DirectorioAsesores from '../pages/students/DirectorioAsesores'
-import EquipoTrabajo from '../pages/students/EquipoTrabajo'
-import FichaTrabajo from '../pages/students/FichaTrabajo'
-import HistorialVersiones from '../pages/students/HistorialVersiones'
-import MisTrabajos from '../pages/students/MisTrabajos'
-import PlanEntregables from '../pages/students/PlanEntregables'
-import RegistrarTrabajo from '../pages/students/RegistrarTrabajo'
-import Retroalimentacion from '../pages/students/Retroalimentacion'
-import VistaConsolidada from '../pages/students/VistaConsolidada'
+import AlertasEntregables from '../pages/students/AlertasEntregables';
+import DirectorioAsesores from '../pages/students/DirectorioAsesores';
+import EquipoTrabajo from '../pages/students/EquipoTrabajo';
+import FichaTrabajo from '../pages/students/FichaTrabajo';
+import HistorialVersiones from '../pages/students/HistorialVersiones';
+import MisTrabajos from '../pages/students/MisTrabajos';
+import PlanEntregables from '../pages/students/PlanEntregables';
+import RegistrarTrabajo from '../pages/students/RegistrarTrabajo';
+import Retroalimentacion from '../pages/students/Retroalimentacion';
+import VistaConsolidada from '../pages/students/VistaConsolidada';
 
-import MiCuenta from '../pages/shared/MiCuenta'
-import SustentacionPlaceholder from '../pages/shared/SustentacionPlaceholder'
+import MiCuenta from '../pages/shared/MiCuenta';
+import SustentacionPlaceholder from '../pages/shared/SustentacionPlaceholder';
 
 function StudentLayout() {
   return (
@@ -35,13 +30,14 @@ function StudentLayout() {
 
       <main className="tfc-main">
         <div className="tfc-content-width">
+          <DataLoadError />
           <Outlet />
         </div>
       </main>
 
       <FooterStudent />
     </ProtectedRole>
-  )
+  );
 }
 
 function StudentRoutes() {
@@ -65,7 +61,7 @@ function StudentRoutes() {
         <Route path="*" element={<NoEncontrado />} />
       </Route>
     </Routes>
-  )
+  );
 }
 
 function App() {
@@ -73,10 +69,10 @@ function App() {
     <TfcProvider>
       <StudentRoutes />
     </TfcProvider>
-  )
+  );
 }
 
-const root = document.getElementById('root')
+const root = document.getElementById('root');
 
 if (root) {
   ReactDOM.createRoot(root).render(
@@ -85,5 +81,5 @@ if (root) {
         <App />
       </BrowserRouter>
     </React.StrictMode>
-  )
+  );
 }

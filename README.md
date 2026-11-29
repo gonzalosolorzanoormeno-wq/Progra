@@ -1,150 +1,80 @@
-# Tema 10 — Seguimiento de trabajos de fin de carrera
+# Seguimiento de trabajos de fin de carrera
 
-Proyecto de Programación Web 2026-2. Esta carpeta corresponde a la **primera entrega**: React con enrutamiento, hooks y Context; los datos se manejan íntegramente en frontend mediante JSON/localStorage. No se implementan todavía servicios REST ni base de datos.
+Programación Web 2026-2. Entrega final de HU-1 a HU-5 para el equipo de cinco integrantes.
 
-## Alcance del grupo (5 integrantes)
-
-- HU-1 Cuenta y acceso
-- HU-2 Registro del trabajo
-- HU-3 Asesores y asignación
-- HU-4 Plan de entregables
-- HU-5 Revisión y retroalimentación
-
-HU-6 aparece en la navegación como referencia, pero se muestra fuera del alcance del equipo.
+Se conserva la estructura de la plantilla del profesor: React con Vite, Express y vistas EJS, APIs, servicios, repositorios, modelos Sequelize y PostgreSQL. El acceso utiliza sesiones de Express, como el ejemplo del profesor. Las contraseñas se guardan con bcrypt.
 
 ## Ejecutar
 
-```bash
-npm install
+1. Instalar Node.js y extraer esta carpeta.
+2. Colocar el `.env` del equipo dentro de la carpeta. La copia de trabajo local conserva la conexión existente; el ZIP no incluye credenciales. Para otra base, copiar `.env.example` como `.env` y completar sus valores.
+3. Ejecutar:
+
+```powershell
+npm ci
+npm run db:up
 npm run dev
 ```
 
-Abrir: `http://localhost:3000/`
+Abrir [http://localhost:3000](http://localhost:3000). Para iniciar sin observar cambios, ejecutar `npm run build` y `npm start`.
 
-> Vite construye primero los archivos React. Si abres la web mientras todavía está compilando, espera a que aparezca `built` en la consola y actualiza el navegador.
+La URL `DB` de dbmate y las variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` y `DB_SSL` de Sequelize deben apuntar a la misma base. Supabase normalmente utiliza `DB_SSL=true` y `sslmode=require` en la URL. Configurar `SESSION_SECRET` con una cadena aleatoria propia.
 
-## Usuarios de demostración
+Las migraciones originales crean el esquema y la semilla en una base vacía. Las tres migraciones nuevas añaden los códigos de recuperación e invitación, índices de integridad y ciclos numéricos. Para la base existente solo se aplican las migraciones pendientes: no hay que borrarla ni volver a cargar la semilla.
 
-Todos usan la contraseña `Demo123*`.
+## Cómo comprobar las historias
 
-| Caso | Correo |
-| --- | --- |
-| Estudiante con propuesta, útil para HU-2/HU-3 | `jorge.tapia@aloe.ulima.edu.pe` |
-| Estudiante con plan y retroalimentación, útil para HU-4/HU-5 | `rosa.quispe@aloe.ulima.edu.pe` |
-| Estudiante sin trabajo, útil para registrar uno desde cero | `nuevo.alumno@aloe.ulima.edu.pe` |
-| Asesor con solicitudes, asesorados y revisiones | `mquispe@ulima.edu.pe` |
+1. Registrar un estudiante, crear un trabajo y añadir integrantes por código o nombre.
+2. Enviar una solicitud como responsable a un asesor con cupo de la misma línea.
+3. Ingresar como asesor, aceptar y abrir el trabajo desde Mis asesorados.
+4. Crear su plan desde la plantilla; los pesos deben sumar 100 para recibir avances.
+5. Ingresar como estudiante, enviar un enlace y la descripción del avance.
+6. Ingresar como asesor, comentar y observar. El estudiante responde y presenta otra versión.
+7. Aprobar la nueva versión y comprobar el historial y el progreso ponderado.
+8. Cerrar sesión y entrar otra vez para comprobar persistencia. Terminar la asesoría conserva el motivo y libera el cupo.
 
-La pantalla de login tiene botones para cargar estas credenciales automáticamente.
+Los usuarios y las operaciones de HU-1 a HU-5 se guardan en PostgreSQL. `src/data/catalogs.json` contiene solo carreras, departamentos, grados, líneas y plantillas. El navegador conserva únicamente borradores de formularios.
 
-## Flujos recomendados para probar
+La semilla SQL contiene las cuentas `rquispe@aloe.ulima.edu.pe`, `jtapia@aloe.ulima.edu.pe`, `mquispe@ulima.edu.pe` y `cvelasquez@ulima.edu.pe`, con contraseña de demostración `Ulima2026`. Las cuentas nuevas se crean desde los formularios.
 
-### Flujo HU-2 / HU-3
-1. Inicia sesión como Jorge.
-2. Abre Mi trabajo y revisa la ficha/equipo.
-3. Entra al Directorio de asesores y envía una solicitud.
-4. Cierra sesión e ingresa como Mariela.
-5. Abre Solicitudes y acepta la solicitud.
-6. El trabajo pasa a `En desarrollo` y aparece en Mis asesorados.
+## Recuperación e invitaciones
 
-### Flujo HU-4 / HU-5
-1. Inicia sesión como Rosa.
-2. Abre Entregables y revisa el plan e historial.
-3. Cierra sesión e ingresa como Mariela.
-4. Abre Bandeja de revisión y revisa un avance.
-5. Aprueba u observa el avance.
-6. Regresa como Rosa y comprueba Retroalimentación y el porcentaje de avance.
+El coordinador genera invitaciones desde su inicio. Cada enlace corresponde a un correo y se utiliza una vez. La recuperación también usa un enlace de un uso con vencimiento.
 
-## Datos
-
-- Semilla: `src/data/data.json`
-- Persistencia local compartida: `src/context/DataContext.jsx`
-- HU-1 / cuenta y acceso: `src/context/AuthContext.jsx`
-- HU-2 / trabajo y equipo: `src/context/ProjectContext.jsx`
-- HU-3 / asesores y asignación: `src/context/AdvisorContext.jsx`
-- HU-4 / entregables y avances: `src/context/DeliverableContext.jsx`
-- HU-5 / revisión y retroalimentación: `src/context/ReviewContext.jsx`
-- Contrato compartido: `docs/CONTRATO_DATOS.md`
-- Diagrama aprobado: `docs/db_diagram_tema10_revisado_v2.puml`
-
-Los cambios se guardan en `localStorage` para poder alternar entre roles durante la demostración.
-
-Para restablecer la demo, cierra sesión y pulsa **Restablecer demo** en la navegación pública. La acción pide confirmación y recarga los datos semilla.
-
-## Estructura principal
-
-```text
-src/
-├── components/       # componentes comunes
-├── context/          # Context separados por historia de usuario
-├── data/             # JSON semilla
-├── entries/          # entradas React por tipo de interfaz
-├── pages/
-│   ├── public/       # HU-1 pública
-│   ├── students/     # HU-2, HU-3, HU-4, HU-5 estudiante
-│   ├── advisor/      # HU-3, HU-4, HU-5 asesor
-│   └── shared/       # cuenta y vistas compartidas
-├── hooks/            # persistencia en localStorage
-├── helpers/          # funciones pequeñas compartidas
-└── partials/         # encabezado, navegación y footer
-```
-
-Se mantiene la estructura general de la plantilla del profesor: Express/EJS sirve el contenedor y Vite genera las entradas React.
+No se envían correos reales, de acuerdo con el alcance del curso. Para mostrar el enlace simulado durante una demostración local, configurar `DEMO_MODE=true` y `NODE_ENV=development`. En producción no se muestran enlaces de recuperación ni botones de cuentas de prueba.
 
 ## Organización del código
 
-La lógica dejó de estar concentrada en un solo archivo. Cada historia funcional tiene su propio Context. `TfcContext.jsx` se conserva únicamente como fachada de compatibilidad para algunas vistas existentes y ya no contiene reglas de negocio.
+| Carpeta | Responsabilidad |
+| --- | --- |
+| admin/configs | Rutas y roles |
+| admin/apis | Recibir HTTP y devolver JSON |
+| admin/services | Validaciones y reglas de cada historia |
+| admin/repositories | Consultas y transacciones de la base |
+| admin/models | Modelos y relaciones Sequelize |
+| src/context | Datos y acciones compartidos entre pantallas React |
+| src/pages | Formularios y vistas |
+| views | Contenedores EJS de React |
+| db/migrations | Cambios de esquema y semilla |
 
-Los estilos también están separados:
+El contrato actual está en `docs/CONTRATO_DATOS.md`. Los documentos que mencionan primera entrega se conservan como referencia histórica de la interfaz anterior.
 
-- `public/assets/css/tfc-common.css`: estilos comunes.
-- `public/assets/css/hu1.css`: cuenta y acceso.
-- `public/assets/css/hu2.css`: trabajo y equipo.
-- `public/assets/css/hu3.css`: asesores y asignación.
-- `public/assets/css/hu4.css`: plan de entregables.
-- `public/assets/css/hu5.css`: revisión y retroalimentación.
+## Pruebas y legibilidad
 
-La HU-3 fue además reescrita con código expandido y funciones separadas para facilitar lectura, mantenimiento y sustentación individual.
-
-
-## Versión corregida de la primera entrega
-
-El alcance sigue siendo HU-1 a HU-5, con datos en JSON y almacenamiento del navegador. Express/EJS sirve las pantallas de la plantilla; no se añadió una API ni una base de datos para estas historias.
-
-Para ejecutar desde una carpeta nueva:
-
-```bash
-npm ci
-npm run dev
-```
-
-Abrir `http://localhost:3000/`. `npm run dev` compila antes de arrancar Express y mantiene Vite en modo de observación. Si el puerto está ocupado, cierra la instancia anterior.
-
-Para comprobar la lógica y compilar:
-
-```bash
-npm test
+```powershell
+npm run lint
+npm run format:check
 npm run build
+npm test
 ```
 
-Se incluyen 18 pruebas aisladas de las funciones reales de los Context. Los hooks y el almacenamiento están controlados en estas pruebas; no sustituyen la comprobación visual de las pantallas.
+Para incluir las pruebas de integración real, crear una base PostgreSQL LOCAL independiente llamada `tfc_test_integracion`:
 
-Cuenta de coordinador de demostración: `coordinador@ulima.edu.pe`, contraseña `Demo123*`. La invitación de ejemplo `COORD-2026-2` corresponde a `nuevo.coordinador@ulima.edu.pe`. El coordinador puede usar su cuenta; el tablero de HU-7 queda fuera del alcance.
+```powershell
+$env:TEST_DATABASE_URL = 'postgres://USUARIO:CONTRASENA@127.0.0.1:5432/tfc_test_integracion'
+npm test
+```
 
-La opción Recordarme guarda la sesión en localStorage; sin marcarla se usa sessionStorage. Los datos del proyecto permanecen en localStorage en ambos casos. La recuperación de contraseña y los usuarios son una simulación de frontend.
+Las pruebas limpian únicamente esa base de prueba y aplican allí las migraciones. Rechazan servidores remotos y nombres que no comiencen por `tfc_test_`. Sin `TEST_DATABASE_URL`, se omiten las pruebas que necesitan PostgreSQL. No se debe usar la base del equipo para las pruebas.
 
-La lista de correcciones y las comprobaciones están en `docs/CORRECCIONES_ENTREGA1.md`.
-
-
-## Vistas públicas independientes
-
-Cada opción de la navegación pública tiene su propia vista:
-
-- Inicio: `/`.
-- Directorio de asesores: `/directorio-publico`.
-- Cómo funciona: `/como-funciona`, con recorrido de cinco etapas y responsabilidades por rol.
-- Cronograma: `/cronograma`, con calendario orientativo y filtros por mes.
-- Preguntas frecuentes: `/preguntas-frecuentes`, con búsqueda sin distinción de tildes, filtros por tema, respuestas desplegables y estado vacío.
-
-Los contenidos informativos se editan en `src/data/publicInfo.js`. El calendario público es una referencia de la demostración; las fechas concretas de los entregables se consultan en el plan del trabajo.
-
-Las tres vistas nuevas tienen componentes propios en `src/pages/public` y estilos en `public/assets/css/public-info.css`. Se verificó su navegación y las interacciones de búsqueda y filtrado, junto con la adaptación a móvil.
+`npm run format` aplica sangría y saltos de línea. La compilación tiene `minify: false`; el código fuente y los JavaScript generados permanecen en varias líneas.

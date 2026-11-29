@@ -1,5 +1,5 @@
-import TfcFooter from './TfcFooter'
+import TfcFooter from './TfcFooter';
 
 export default function FooterAdvisor() {
-  return <TfcFooter />
+  return <TfcFooter />;
 }

@@ -1,309 +1,297 @@
-import { createContext, useContext } from 'react'
-import { nextId } from '../helpers/tfc'
-import { useAuth } from './AuthContext'
-import { useData } from './DataContext'
-import { validateProject, validationFailure } from '../helpers/validation'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useAuth } from './AuthContext';
+import { useData } from './DataContext';
+import { validateProject, validationFailure } from '../helpers/validation';
+import { apiFetch } from '../services/api';
 
-const ProjectContext = createContext()
+const ProjectContext = createContext();
+
+const STATUS_FROM_API = {
+  propuesta: 'Propuesta',
+  en_desarrollo: 'En desarrollo',
+  concluido: 'Concluido',
+  desistido: 'Desistido',
+};
+
+const STATUS_TO_API = {
+  Propuesta: 'propuesta',
+  'En desarrollo': 'en_desarrollo',
+  Concluido: 'concluido',
+  Desistido: 'desistido',
+};
+
+function normalizeProject(apiProject, researchLines = []) {
+  if (!apiProject) return null;
+  const matchedLine = researchLines.find(
+    (item) =>
+      item.name.toLowerCase() ===
+      String(apiProject.linea_investigacion || '').toLowerCase()
+  );
+  const members = apiProject.members || [];
+  const responsibleMember = members.find((m) => m.es_responsable);
+
+  return {
+    id: apiProject.id,
+    code: apiProject.codigo,
+    title: apiProject.titulo,
+    summary: apiProject.resumen,
+    objectives: apiProject.objetivos,
+    keywords: Array.isArray(apiProject.palabras_clave)
+      ? apiProject.palabras_clave
+      : String(apiProject.palabras_clave || '')
+          .split(',')
+          .map((word) => word.trim())
+          .filter(Boolean),
+    research_line_id: matchedLine ? matchedLine.id : apiProject.linea_investigacion,
+    research_line: apiProject.linea_investigacion,
+    status: STATUS_FROM_API[apiProject.estado] || apiProject.estado,
+    status_reason: apiProject.motivo_estado || '',
+    advisor_id: apiProject.advisor_id ?? null,
+    responsible_student_id: responsibleMember ? responsibleMember.student_id : null,
+    created_at: apiProject.created_at,
+    _raw: apiProject,
+  };
+}
+
+function normalizeMembers(apiProject, students = []) {
+  if (!apiProject?.members) return [];
+  return apiProject.members.map((m) => {
+    const studentUser = m.student?.user;
+    const matchedStudent =
+      students.find((s) => s.id === m.student_id) ||
+      (studentUser
+        ? {
+            id: m.student_id,
+            code: m.student?.codigo_alumno || '',
+            names: studentUser.nombres || '',
+            last_names: studentUser.apellidos || '',
+            email: studentUser.correo || '',
+          }
+        : null);
+
+    return {
+      id: m.id,
+      final_project_id: apiProject.id,
+      student_id: m.student_id,
+      responsible: Boolean(m.es_responsable),
+      student: matchedStudent,
+    };
+  });
+}
 
 export function ProjectProvider({ children }) {
-  const {
-    finalProjects,
-    setFinalProjects,
-    projectMembers,
-    setProjectMembers,
-    researchLines,
-    semester,
-    advisorships,
-    setAdvisorships,
-    setAdvisorRequests,
-  } = useData()
+  const { researchLines, semester } = useData();
+  const { students, currentUser, currentStudent } = useAuth();
 
-  const {
-    students,
-    currentStudent,
-  } = useAuth()
+  const [projectError, setProjectError] = useState('');
+  const [finalProjects, setFinalProjects] = useState([]);
+  const [projectMembers, setProjectMembers] = useState([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+
+  const refreshProjects = useCallback(async () => {
+    if (!currentUser) {
+      setFinalProjects([]);
+      setProjectMembers([]);
+      return [];
+    }
+
+    setLoadingProjects(true);
+    try {
+      setProjectError('');
+      const list = await apiFetch('/api/projects');
+      const arr = Array.isArray(list) ? list : [];
+      const normalizedProjects = arr.map((p) => normalizeProject(p, researchLines));
+      const normalizedMembers = arr.flatMap((p) => normalizeMembers(p, students));
+
+      setFinalProjects(normalizedProjects);
+      setProjectMembers(normalizedMembers);
+      return normalizedProjects;
+    } catch (error) {
+      setProjectError(error.message);
+      return [];
+    } finally {
+      setLoadingProjects(false);
+    }
+  }, [currentUser, researchLines, students]);
+
+  useEffect(() => {
+    refreshProjects();
+  }, [refreshProjects]);
 
   function getResearchLineName(id) {
-    return researchLines.find((item) => item.id === Number(id))?.name || ''
+    return researchLines.find((item) => item.id === Number(id))?.name || String(id || '');
   }
 
   function getProjectMembers(projectId) {
     return projectMembers
       .filter((item) => item.final_project_id === Number(projectId))
-      .map((member) => {
-        return {
-          ...member,
-          student: students.find((item) => item.id === member.student_id),
-        }
-      })
-      .filter((item) => item.student)
+      .map((member) => ({
+        ...member,
+        student: member.student || students.find((item) => item.id === member.student_id),
+      }))
+      .filter((item) => item.student);
   }
 
   function getStudentProjects(studentId, onlyCurrent = false) {
     const projectIds = projectMembers
       .filter((item) => item.student_id === Number(studentId))
-      .map((item) => item.final_project_id)
+      .map((item) => item.final_project_id);
 
     return finalProjects.filter((project) => {
-      const belongsToStudent = projectIds.includes(project.id)
-      const isCurrent = ['Propuesta', 'En desarrollo'].includes(project.status)
-
-      return belongsToStudent && (!onlyCurrent || isCurrent)
-    })
+      const belongsToStudent = projectIds.includes(project.id);
+      const isCurrent = ['Propuesta', 'En desarrollo'].includes(project.status);
+      return belongsToStudent && (!onlyCurrent || isCurrent);
+    });
   }
 
   function getCurrentProject(studentId = currentStudent?.id) {
-    if (!studentId) return null
-    return getStudentProjects(studentId, true)[0] || null
+    if (!studentId) return null;
+    return getStudentProjects(studentId, true)[0] || null;
   }
 
   function canAccessProject(projectId) {
-    return Boolean(currentStudent && projectMembers.some(item => item.final_project_id === Number(projectId) && item.student_id === currentStudent.id))
+    return Boolean(
+      currentStudent &&
+        projectMembers.some(
+          (item) =>
+            item.final_project_id === Number(projectId) &&
+            item.student_id === currentStudent.id
+        )
+    );
   }
 
   function canManageProject(projectId) {
-    const project = finalProjects.find(item => item.id === Number(projectId))
-    return canAccessProject(projectId) && ['Propuesta', 'En desarrollo'].includes(project?.status) &&
-      projectMembers.some(item => item.final_project_id === project.id && item.student_id === currentStudent.id && item.responsible)
-  }
-
-  function saveProject(values, projectId = null) {
-    if (!currentStudent) {
-      return {
-        ok: false,
-        message: 'No hay estudiante autenticado.',
-      }
-    }
-    const errors = validateProject(values, researchLines)
-    if (Object.keys(errors).length) return validationFailure(errors)
-    if (projectId && !canManageProject(projectId)) return { ok: false, message: 'Solo el responsable puede editar un trabajo vigente de su equipo.' }
-
-    const activeProject = getCurrentProject(currentStudent.id)
-
-    if (!projectId && activeProject) {
-      return {
-        ok: false,
-        type: 'active-project',
-        project: activeProject,
-      }
-    }
-
-    const hasMissingFields =
-      !values.title?.trim() ||
-      !values.summary?.trim() ||
-      !values.objectives?.trim() ||
-      !values.research_line_id
-
-    if (hasMissingFields) {
-      return {
-        ok: false,
-        type: 'validation',
-        message: 'Completa los campos obligatorios.',
-      }
-    }
-
-    if (projectId) {
-      setFinalProjects((current) => {
-        return current.map((item) => {
-          if (item.id === Number(projectId)) {
-            return {
-              ...item,
-              title: values.title.trim(),
-              summary: values.summary.trim(),
-              objectives: values.objectives.trim(),
-              research_line_id: Number(values.research_line_id),
-              keywords: values.keywords || [],
-            }
-          }
-
-          return item
-        })
-      })
-
-      return {
-        ok: true,
-        id: projectId,
-      }
-    }
-
-    const id = nextId(finalProjects)
-
-    const project = {
-      id,
-      code: `TFC-${semester}-${String(id + 90).padStart(3, '0')}`,
-      title: values.title.trim(),
-      summary: values.summary.trim(),
-      objectives: values.objectives.trim(),
-      keywords: values.keywords || [],
-      research_line_id: Number(values.research_line_id),
-      status: 'Propuesta',
-      status_reason: '',
-      responsible_student_id: currentStudent.id,
-      created_at: new Date().toISOString(),
-    }
-
-    setFinalProjects((current) => [...current, project])
-
-    setProjectMembers((current) => {
-      const member = {
-        id: nextId(current),
-        final_project_id: id,
-        student_id: currentStudent.id,
-        responsible: true,
-      }
-
-      return [...current, member]
-    })
-
-    return {
-      ok: true,
-      id,
-    }
-  }
-
-  function addProjectMember(projectId, studentId) {
-    if (!canManageProject(projectId)) return { ok: false, message: 'Solo el responsable puede modificar el equipo de un trabajo vigente.' }
-    if (!students.some(item => item.id === Number(studentId))) return { ok: false, message: 'Estudiante no encontrado.' }
-    const project = finalProjects.find(
-      (item) => item.id === Number(projectId)
-    )
-
-    if (!project) {
-      return {
-        ok: false,
-        message: 'Trabajo no encontrado.',
-      }
-    }
-
-    if (getStudentProjects(studentId, true).length > 0) {
-      return {
-        ok: false,
-        type: 'student-busy',
-        student: students.find((item) => item.id === Number(studentId)),
-      }
-    }
-
-    const members = getProjectMembers(projectId)
-
-    if (members.length >= 3) {
-      return {
-        ok: false,
-        message: 'El equipo admite como máximo 3 integrantes.',
-      }
-    }
-
-    setProjectMembers((current) => {
-      const member = {
-        id: nextId(current),
-        final_project_id: Number(projectId),
-        student_id: Number(studentId),
-        responsible: false,
-      }
-
-      return [...current, member]
-    })
-
-    return { ok: true }
-  }
-
-  function removeProjectMember(projectId, studentId) {
-    if (!canManageProject(projectId)) return { ok: false, message: 'Solo el responsable puede modificar el equipo de un trabajo vigente.' }
-    const member = projectMembers.find((item) => {
-      return (
-        item.final_project_id === Number(projectId) &&
-        item.student_id === Number(studentId)
+    const project = finalProjects.find((item) => item.id === Number(projectId));
+    return (
+      canAccessProject(projectId) &&
+      ['Propuesta', 'En desarrollo'].includes(project?.status) &&
+      projectMembers.some(
+        (item) =>
+          item.final_project_id === project.id &&
+          item.student_id === currentStudent.id &&
+          item.responsible
       )
-    })
-    if (!member) return { ok: false, message: 'El estudiante no pertenece a este equipo.' }
-
-    if (member?.responsible) {
-      return {
-        ok: false,
-        message: 'Primero designa a otro responsable.',
-      }
-    }
-
-    setProjectMembers((current) => {
-      return current.filter((item) => {
-        return !(
-          item.final_project_id === Number(projectId) &&
-          item.student_id === Number(studentId)
-        )
-      })
-    })
-
-    return { ok: true }
+    );
   }
 
-  function setResponsible(projectId, studentId) {
-    if (!canManageProject(projectId)) return { ok: false, message: 'Solo el responsable puede transferir esta función.' }
-    if (!projectMembers.some(item => item.final_project_id === Number(projectId) && item.student_id === Number(studentId))) return { ok: false, message: 'Selecciona un integrante del equipo.' }
-    setProjectMembers((current) => {
-      return current.map((item) => {
-        if (item.final_project_id === Number(projectId)) {
-          return {
-            ...item,
-            responsible: item.student_id === Number(studentId),
-          }
-        }
+  async function saveProject(values, projectId = null) {
+    if (!currentStudent) {
+      return { ok: false, message: 'No hay estudiante autenticado.' };
+    }
+    const errors = validateProject(values, researchLines);
+    if (Object.keys(errors).length) return validationFailure(errors);
 
-        return item
-      })
-    })
+    const payload = {
+      titulo: values.title.trim(),
+      resumen: values.summary.trim(),
+      objetivos: values.objectives.trim(),
+      linea_investigacion: getResearchLineName(values.research_line_id),
+      palabras_clave: Array.isArray(values.keywords) ? values.keywords : [],
+      semestre: semester,
+    };
 
-    setFinalProjects((current) => {
-      return current.map((item) => {
-        if (item.id === Number(projectId)) {
-          return {
-            ...item,
-            responsible_student_id: Number(studentId),
-          }
-        }
+    try {
+      if (projectId) {
+        const updated = await apiFetch(`/api/projects/${projectId}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+        await refreshProjects();
+        return { ok: true, id: updated?.id || projectId };
+      }
 
-        return item
-      })
-    })
-    return { ok: true }
-  }
-
-  function changeProjectStatus(projectId, status, reason) {
-    if (!canManageProject(projectId)) return { ok: false, message: 'Solo el responsable puede cambiar el estado de un trabajo vigente.' }
-    const project = finalProjects.find(item => item.id === Number(projectId))
-    const allowed = project.status === 'Propuesta' ? ['Desistido'] : ['Desistido', 'Concluido']
-    if (!allowed.includes(status)) return { ok: false, message: 'Esta transición de estado no está permitida.' }
-    if (['Desistido', 'Concluido'].includes(status) && !reason?.trim()) {
+      const created = await apiFetch('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      await refreshProjects();
+      return { ok: true, id: created?.id };
+    } catch (err) {
       return {
         ok: false,
-        message: 'Registra el motivo del cambio.',
-      }
+        message: err.message || 'No se pudo guardar el trabajo.',
+        errors: err.errors || {},
+      };
+    }
+  }
+
+  async function addProjectMember(projectId, studentIdOrCode) {
+    if (!studentIdOrCode) {
+      return { ok: false, message: 'Ingresa el código o ID del estudiante.' };
     }
 
-    setFinalProjects((current) => {
-      return current.map((item) => {
-        if (item.id === Number(projectId)) {
-          return {
-            ...item,
-            status,
-            status_reason: reason?.trim() || '',
-          }
-        }
+    const body =
+      typeof studentIdOrCode === 'number'
+        ? { student_id: studentIdOrCode }
+        : { codigo_alumno: String(studentIdOrCode).trim() };
 
-        return item
-      })
-    })
-    // Un trabajo finalizado deja de consumir un cupo; se conserva su historial.
-    const finishedAt = new Date().toISOString()
-    setAdvisorships(current => current.map(item => item.final_project_id === Number(projectId) && item.end_date === null ? { ...item, end_date: finishedAt, end_reason: `Trabajo ${status.toLowerCase()}: ${reason.trim()}` } : item))
-    setAdvisorRequests(current => current.map(item => item.final_project_id === Number(projectId) && item.status === 'Pendiente' ? { ...item, status: 'Rechazada', response_reason: 'El trabajo dejó de estar vigente.', answered_at: finishedAt } : item))
+    try {
+      await apiFetch(`/api/projects/${projectId}/members`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      await refreshProjects();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message || 'No se pudo agregar al integrante.' };
+    }
+  }
 
-    return { ok: true }
+  async function removeProjectMember(projectId, studentId) {
+    try {
+      await apiFetch(`/api/projects/${projectId}/members/${studentId}`, {
+        method: 'DELETE',
+      });
+      await refreshProjects();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message || 'No se pudo retirar al integrante.' };
+    }
+  }
+
+  async function setResponsible(projectId, studentId) {
+    try {
+      await apiFetch(`/api/projects/${projectId}/responsible/${studentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ student_id: Number(studentId) }),
+      });
+      await refreshProjects();
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err.message || 'No se pudo transferir la responsabilidad.',
+      };
+    }
+  }
+
+  async function changeProjectStatus(projectId, status, reason) {
+    const apiStatus = STATUS_TO_API[status] || status;
+    try {
+      await apiFetch(`/api/projects/${projectId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          estado: apiStatus,
+          motivo: reason?.trim() || '',
+        }),
+      });
+      await refreshProjects();
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err.message || 'No se pudo cambiar el estado del trabajo.',
+      };
+    }
   }
 
   const value = {
     researchLines,
     finalProjects,
     projectMembers,
+    loadingProjects,
+    projectError,
+    refreshProjects,
     getResearchLineName,
     getProjectMembers,
     getStudentProjects,
@@ -315,15 +303,11 @@ export function ProjectProvider({ children }) {
     removeProjectMember,
     setResponsible,
     changeProjectStatus,
-  }
+  };
 
-  return (
-    <ProjectContext.Provider value={value}>
-      {children}
-    </ProjectContext.Provider>
-  )
+  return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }
 
 export function useProjects() {
-  return useContext(ProjectContext)
+  return useContext(ProjectContext);
 }

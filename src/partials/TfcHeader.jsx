@@ -1,36 +1,27 @@
-import { NavLink } from 'react-router-dom'
-import { useAdvisors } from '../context/AdvisorContext'
-import { useAuth } from '../context/AuthContext'
+import { NavLink } from 'react-router-dom';
+import { useAdvisors } from '../context/AdvisorContext';
+import { useAuth } from '../context/AuthContext';
 
 function initials(names = '', lastNames = '') {
-  return `${names.charAt(0)}${lastNames.charAt(0)}`.toUpperCase()
+  return `${names.charAt(0)}${lastNames.charAt(0)}`.toUpperCase();
 }
 
 function advisorPrefix(academicDegree) {
-  if (academicDegree === 'Doctora') return 'Dra.'
-  if (academicDegree === 'Doctor') return 'Dr.'
-  return 'Mg.'
+  if (academicDegree === 'Doctora') return 'Dra.';
+  if (academicDegree === 'Doctor') return 'Dr.';
+  return 'Mg.';
 }
 
 export default function TfcHeader({ role }) {
-  const {
-    semester,
-    currentStudent,
-    currentAdvisor,
-    currentUser,
-    logout,
-    getCareerName,
-  } = useAuth()
+  const { semester, currentStudent, currentAdvisor, currentUser, logout, getCareerName } =
+    useAuth();
 
-  const { getAvailableCapacity } = useAdvisors()
+  const { getAvailableCapacity } = useAdvisors();
 
-  const profile = role === 'student'
-    ? currentStudent
-    : currentAdvisor
+  const profile = role === 'student' ? currentStudent : currentAdvisor;
 
-  const base = role === 'student'
-    ? '/student'
-    : role === 'advisor' ? '/advisor' : '/coordinator'
+  const base =
+    role === 'student' ? '/student' : role === 'advisor' ? '/advisor' : '/coordinator';
 
   const studentLinks = [
     ['Mi trabajo', '/student/trabajo'],
@@ -39,7 +30,7 @@ export default function TfcHeader({ role }) {
     ['Directorio de asesores', '/student/directorio-asesores'],
     ['Mi sustentación', '/student/sustentacion'],
     ['Mi cuenta', '/student/cuenta'],
-  ]
+  ];
 
   const advisorLinks = [
     ['Mis asesorados', '/advisor/asesorados'],
@@ -47,18 +38,24 @@ export default function TfcHeader({ role }) {
     ['Bandeja de revisión', '/advisor/revision'],
     ['Mi ficha', '/advisor/ficha'],
     ['Mi cuenta', '/advisor/cuenta'],
-  ]
+  ];
 
-  const links = role === 'student'
-    ? studentLinks
-    : role === 'advisor' ? advisorLinks : [['Inicio', '/coordinator'], ['Mi cuenta', '/coordinator/cuenta']]
+  const links =
+    role === 'student'
+      ? studentLinks
+      : role === 'advisor'
+        ? advisorLinks
+        : [
+            ['Inicio', '/coordinator'],
+            ['Mi cuenta', '/coordinator/cuenta'],
+          ];
 
-  const names = profile?.names || currentUser?.names || ''
-  const lastNames = profile?.last_names || currentUser?.last_names || ''
+  const names = profile?.names || currentUser?.names || '';
+  const lastNames = profile?.last_names || currentUser?.last_names || '';
 
-  function closeSession() {
-    logout()
-    window.location.href = '/login'
+  async function closeSession() {
+    await logout();
+    window.location.href = '/login';
   }
 
   return (
@@ -77,19 +74,20 @@ export default function TfcHeader({ role }) {
             <span className="tfc-capacity-chip">
               Cupo disponible{' '}
               <b>
-                {getAvailableCapacity(currentAdvisor.id)} de{' '}
-                {currentAdvisor.max_capacity}
+                {getAvailableCapacity(currentAdvisor.id)} de {currentAdvisor.max_capacity}
               </b>
             </span>
           )}
 
           <span className={`tfc-role tfc-role-${role}`}>
-            {role === 'student' ? 'Estudiante' : role === 'advisor' ? 'Asesor' : 'Coordinador'}
+            {role === 'student'
+              ? 'Estudiante'
+              : role === 'advisor'
+                ? 'Asesor'
+                : 'Coordinador'}
           </span>
 
-          <span className="tfc-user-circle">
-            {initials(names, lastNames)}
-          </span>
+          <span className="tfc-user-circle">{initials(names, lastNames)}</span>
 
           <span className="tfc-user-data">
             <strong>
@@ -113,7 +111,7 @@ export default function TfcHeader({ role }) {
             <NavLink
               key={href}
               to={href}
-              className={({ isActive }) => isActive ? 'active' : ''}
+              className={({ isActive }) => (isActive ? 'active' : '')}
             >
               {label}
             </NavLink>
@@ -122,14 +120,11 @@ export default function TfcHeader({ role }) {
 
         <div className="tfc-nav-meta">
           <span>Semestre {semester}</span>
-          <button
-            className="tfc-nav-button"
-            onClick={closeSession}
-          >
+          <button className="tfc-nav-button" onClick={closeSession}>
             Cerrar sesión
           </button>
         </div>
       </nav>
     </>
-  )
+  );
 }

@@ -1,27 +1,24 @@
-import { useEffect } from 'react'
-import { useAuth } from '../context/AuthContext'
+import { useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 
 export default function ProtectedRole({ role, children }) {
-  const { currentUser } = useAuth()
+  const { currentUser, loading } = useAuth();
 
   useEffect(() => {
+    if (loading) return;
     if (!currentUser) {
-      window.location.replace('/login')
-      return
+      window.location.replace('/login');
+      return;
     }
 
     if (currentUser.role !== role) {
-      window.location.replace('/acceso-denegado')
+      window.location.replace('/acceso-denegado');
     }
-  }, [currentUser, role])
+  }, [currentUser, role, loading]);
 
-  if (!currentUser || currentUser.role !== role) {
-    return (
-      <div className="tfc-loading">
-        Validando acceso…
-      </div>
-    )
+  if (loading || !currentUser || currentUser.role !== role) {
+    return <div className="tfc-loading">Validando acceso…</div>;
   }
 
-  return children
+  return children;
 }

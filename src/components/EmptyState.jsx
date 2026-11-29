@@ -6,5 +6,5 @@ export default function EmptyState({ icon = '✓', title, text, action }) {
       <p>{text}</p>
       {action}
     </div>
-  )
+  );
 }

@@ -1,125 +1,98 @@
-import { useState } from 'react'
-import FieldError from '../../components/FieldError'
-import EmptyState from '../../components/EmptyState'
-import ProgressBar from '../../components/ProgressBar'
-import StatusTag from '../../components/StatusTag'
-import TfcModal from '../../components/TfcModal'
-import { useAdvisors } from '../../context/AdvisorContext'
-import { useAuth } from '../../context/AuthContext'
-import { useDeliverables } from '../../context/DeliverableContext'
-import { useProjects } from '../../context/ProjectContext'
-import { useReviews } from '../../context/ReviewContext'
+import { useState } from 'react';
+import FieldError from '../../components/FieldError';
+import EmptyState from '../../components/EmptyState';
+import ProgressBar from '../../components/ProgressBar';
+import StatusTag from '../../components/StatusTag';
+import TfcModal from '../../components/TfcModal';
+import { useAdvisors } from '../../context/AdvisorContext';
+import { useAuth } from '../../context/AuthContext';
+import { useDeliverables } from '../../context/DeliverableContext';
+import { useProjects } from '../../context/ProjectContext';
+import { useReviews } from '../../context/ReviewContext';
 
 export default function MisAsesorados() {
-  const { currentAdvisor } = useAuth()
+  const { currentAdvisor } = useAuth();
 
-  const {
-    advisorships,
-    finishAdvisorship,
-  } = useAdvisors()
+  const { advisorships, finishAdvisorship } = useAdvisors();
 
-  const {
-    finalProjects,
-    getProjectMembers,
-  } = useProjects()
+  const { finalProjects, getProjectMembers } = useProjects();
 
-  const {
-    getProjectProgress,
-    getDeliverablesByProject,
-  } = useDeliverables()
+  const { getProjectProgress, getDeliverablesByProject } = useDeliverables();
 
-  const { getPendingAdvancesByAdvisor } = useReviews()
+  const { getPendingAdvancesByAdvisor } = useReviews();
 
-  const [selected, setSelected] = useState(null)
-  const [reason, setReason] = useState('')
-  const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
+  const [selected, setSelected] = useState(null);
+  const [reason, setReason] = useState('');
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   const activeAdvisorships = advisorships.filter((advisorship) => {
-    return (
-      advisorship.advisor_id === currentAdvisor?.id &&
-      advisorship.end_date === null
-    )
-  })
+    return advisorship.advisor_id === currentAdvisor?.id && advisorship.end_date === null;
+  });
 
-  const pendingAdvances = getPendingAdvancesByAdvisor(currentAdvisor?.id)
+  const pendingAdvances = getPendingAdvancesByAdvisor(currentAdvisor?.id);
 
   function getProject(advisorship) {
-    return finalProjects.find(
-      (project) => project.id === advisorship.final_project_id
-    )
+    return finalProjects.find((project) => project.id === advisorship.final_project_id);
   }
 
   function openFinish(advisorship) {
-    setSelected(advisorship)
-    setReason('')
-    setError('')
+    setSelected(advisorship);
+    setReason('');
+    setError('');
   }
 
-  function finish() {
+  async function finish() {
     if (reason.trim().length < 10) {
-      setError('El motivo debe tener al menos 10 caracteres.')
-      return
+      setError('El motivo debe tener al menos 10 caracteres.');
+      return;
     }
 
-    const result = finishAdvisorship(selected.id, reason)
+    const result = await finishAdvisorship(selected.id, reason);
 
     if (!result.ok) {
-      setError(result.message)
-      return
+      setError(result.message);
+      return;
     }
 
-    setSelected(null)
-    setReason('')
-    setNotice(
-      'Asesoría terminada. Tu cupo disponible aumentó automáticamente.'
-    )
+    setSelected(null);
+    setReason('');
+    setNotice('Asesoría terminada. Tu cupo disponible aumentó automáticamente.');
   }
 
   return (
     <section className="app-page">
-      <div className="breadcrumb">
-        Inicio › Mis asesorados
-      </div>
+      <div className="breadcrumb">Inicio › Mis asesorados</div>
 
       <div className="page-title">
         <div>
           <h1>Mis asesorados</h1>
           <p>
-            {activeAdvisorships.length} trabajos a cargo · {pendingAdvances.length} avances pendientes de revisión
+            {activeAdvisorships.length} trabajos a cargo · {pendingAdvances.length}{' '}
+            avances pendientes de revisión
           </p>
         </div>
 
-        <a
-          className="tfc-btn outline"
-          href="/advisor/revision"
-        >
+        <a className="tfc-btn outline" href="/advisor/revision">
           Ir a bandeja de revisión
         </a>
       </div>
 
-      {notice && (
-        <div className="tfc-alert success">
-          {notice}
-        </div>
-      )}
+      {notice && <div className="tfc-alert success">{notice}</div>}
 
       {activeAdvisorships.length > 0 ? (
         <div className="advised-grid">
           {activeAdvisorships.map((advisorship) => {
-            const project = getProject(advisorship)
-            const progress = getProjectProgress(project.id)
-            const deliverables = getDeliverablesByProject(project.id)
+            const project = getProject(advisorship);
+            const progress = getProjectProgress(project.id);
+            const deliverables = getDeliverablesByProject(project.id);
             const nextDeliverable = deliverables.find(
               (deliverable) => deliverable.status !== 'Aprobado'
-            )
-            const members = getProjectMembers(project.id)
+            );
+            const members = getProjectMembers(project.id);
 
             return (
-              <article
-                className="tfc-card advised-card"
-                key={advisorship.id}
-              >
+              <article className="tfc-card advised-card" key={advisorship.id}>
                 <div className="advised-top">
                   <StatusTag value={project.status} />
                   <small>{project.code}</small>
@@ -130,7 +103,7 @@ export default function MisAsesorados() {
                 <p>
                   {members
                     .map((member) => {
-                      return `${member.student.names} ${member.student.last_names}`
+                      return `${member.student.names} ${member.student.last_names}`;
                     })
                     .join(', ')}
                 </p>
@@ -159,7 +132,7 @@ export default function MisAsesorados() {
                   </button>
                 </div>
               </article>
-            )
+            );
           })}
         </div>
       ) : (
@@ -167,11 +140,11 @@ export default function MisAsesorados() {
           icon="✓"
           title="No tienes asesorías activas"
           text="Cuando aceptes una solicitud, el trabajo aparecerá aquí."
-          action={(
+          action={
             <a className="tfc-btn outline" href="/advisor/solicitudes">
               Ver solicitudes
             </a>
-          )}
+          }
         />
       )}
 
@@ -192,13 +165,9 @@ export default function MisAsesorados() {
                 <tr key={advance.id}>
                   <td>Avance #{advance.id}</td>
                   <td>Versión {advance.version_number}</td>
+                  <td>{new Date(advance.submitted_at).toLocaleDateString('es-PE')}</td>
                   <td>
-                    {new Date(advance.submitted_at).toLocaleDateString('es-PE')}
-                  </td>
-                  <td>
-                    <a href={`/advisor/revision/${advance.id}`}>
-                      Revisar
-                    </a>
+                    <a href={`/advisor/revision/${advance.id}`}>Revisar</a>
                   </td>
                 </tr>
               ))}
@@ -212,26 +181,21 @@ export default function MisAsesorados() {
           title="Terminar la asesoría"
           eyebrow="HU-3 · Asesor"
           onClose={() => setSelected(null)}
-          footer={(
+          footer={
             <>
-              <button
-                className="tfc-btn ghost"
-                onClick={() => setSelected(null)}
-              >
+              <button className="tfc-btn ghost" onClick={() => setSelected(null)}>
                 Cancelar
               </button>
 
-              <button
-                className="tfc-btn danger"
-                onClick={finish}
-              >
+              <button className="tfc-btn danger" onClick={finish}>
                 Terminar asesoría
               </button>
             </>
-          )}
+          }
         >
           <p>
-            El trabajo <b>{getProject(selected)?.title}</b> dejará de aparecer en tus asesorías activas y podrá solicitar otro asesor.
+            El trabajo <b>{getProject(selected)?.title}</b> dejará de aparecer en tus
+            asesorías activas y podrá solicitar otro asesor.
           </p>
 
           <label>
@@ -245,13 +209,11 @@ export default function MisAsesorados() {
             <FieldError error={error} />
           </label>
 
-
-
           <div className="tfc-alert danger">
             La asesoría dejará de considerarse activa y tu cupo disponible aumentará en 1.
           </div>
         </TfcModal>
       )}
     </section>
-  )
+  );
 }

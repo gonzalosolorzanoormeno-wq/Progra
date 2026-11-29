@@ -4,7 +4,15 @@ node_modules/
 *.log
 .vercel
 .env*
+!.env.example
+.sessions/
 dist
 *.pdf
 uploads
 logs/*
+.env
+.env.*
+node_modules/
+.sessions/
+.vercel/
+dist/

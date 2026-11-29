@@ -1,177 +1,612 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { fixture, validation } = require('./context-helpers.cjs')
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const bcrypt = require('bcryptjs');
+const { startFixture } = require('./integration-helpers.cjs');
 
-test('Registro: errores por campo y correo institucional válido', () => {
-  const f = fixture()
-  const result = f.auth().registerStudent({ names: '', last_names: '', code: '', email: 'x@aloe.ulima.edu.pe', password: 'corta', career_id: 999, cycle: 20 })
-  assert.equal(result.ok, false)
-  assert.ok(result.errors.names && result.errors.password && result.errors.career_id && result.errors.cycle)
-  assert.equal(validation.validEmail('@ulima.edu.pe'), false)
-})
+function expect(result, status) {
+  assert.equal(result.status, status, JSON.stringify(result.body));
+  return result.body;
+}
 
-test('Coordinador: invitación vinculada al correo, duplicados y cuenta editable', () => {
-  const f = fixture()
-  assert.equal(f.auth().registerCoordinator('COORD-2026-2', 'Nueva Persona', 'otro@ulima.edu.pe', 'Prueba123*').ok, false)
-  assert.equal(f.auth().registerCoordinator('COORD-2026-2', 'Nueva Persona', 'coordinador@ulima.edu.pe', 'Prueba123*').ok, false)
-  assert.equal(f.auth().registerCoordinator('COORD-2026-2', 'Nueva Persona', 'nuevo.coordinador@ulima.edu.pe', 'Prueba123*').ok, true)
-  const user = f.data.users.at(-1)
-  f.as(user.id)
-  assert.equal(f.auth().updateCurrentAccount({ names: 'Nombre', last_names: 'Apellido' }).ok, true)
-  assert.equal(f.data.users.at(-1).last_names, 'Apellido')
-  assert.equal(f.data.invitations[0].used, true)
-})
+test(
+  'Flujo real HU1 a HU5 con PostgreSQL y sesiones de Express',
+  {
+    skip:
+      !process.env.TEST_DATABASE_URL &&
+      'Configura TEST_DATABASE_URL con una base local tfc_test_...',
+    timeout: 120000,
+  },
+  async (t) => {
+    const app = await startFixture();
+    t.after(() => app.close());
+    const student = app.browserClient();
+    const member = app.browserClient();
+    const stranger = app.browserClient();
+    const advisor = app.browserClient();
+    const otherAdvisor = app.browserClient();
+    const coordinator = app.browserClient();
+    const studentData = {
+      nombres: 'Alumno',
+      apellidos: 'Prueba',
+      correo: 'prueba@aloe.ulima.edu.pe',
+      password: 'Prueba123*',
+      codigo_alumno: 'TEST001',
+      carrera: 'Ingeniería de Sistemas',
+      ciclo: '9',
+    };
+    const advisorData = {
+      nombres: 'Asesor',
+      apellidos: 'Prueba',
+      correo: 'asesor.prueba@ulima.edu.pe',
+      password: 'Prueba123*',
+      grado_academico: 'Doctor',
+      departamento: 'Ingeniería de Sistemas',
+    };
+    let studentUser;
+    let memberUser;
+    let advisorUser;
+    let project;
+    let advisoryRequest;
+    let deliverable;
+    let advance;
 
-test('Recordarme: sesión temporal, persistente y cierre de sesión', () => {
-  const f = fixture()
-  assert.equal(f.auth().login('rosa.quispe@aloe.ulima.edu.pe', 'Demo123*', false).ok, true)
-  assert.ok(f.session.getItem('tfc_entrega1_session'))
-  assert.equal(f.local.getItem('session'), null)
-  assert.equal(f.auth().login('rosa.quispe@aloe.ulima.edu.pe', 'Demo123*', true).ok, true)
-  assert.ok(f.local.getItem('session'))
-  assert.equal(f.session.getItem('tfc_entrega1_session'), null)
-  f.auth().logout()
-  assert.equal(f.auth().currentUser, null)
-})
+    await t.test('Sin sesión se rechaza acceso privado', async () => {
+      expect(await student('/api/projects'), 401);
+    });
 
-test('Cuenta: ciclo fuera de rango y usuario bloqueado', () => {
-  const f = fixture().as(2)
-  assert.equal(f.auth().updateCurrentAccount({ names: 'Rosa', last_names: 'Quispe', career_id: 1, cycle: 99 }).ok, false)
-  f.data.users.find(user => user.id === 2).active = false
-  assert.equal(f.auth().currentUser, null)
-})
+    await t.test('Registro persiste y nunca devuelve el hash', async () => {
+      studentUser = expect(
+        await student('/api/auth/register/student', 'POST', studentData),
+        201
+      ).user;
+      assert.equal(studentUser.password_hash, undefined);
+      assert.equal(studentUser.student.codigo_alumno, 'TEST001');
+      const row = (
+        await app.client.query('SELECT password_hash FROM users WHERE id=$1', [
+          studentUser.id,
+        ])
+      ).rows[0];
+      assert.ok(await bcrypt.compare(studentData.password, row.password_hash));
+      expect(await stranger('/api/auth/register/student', 'POST', studentData), 409);
+      memberUser = expect(
+        await member('/api/auth/register/student', 'POST', {
+          ...studentData,
+          correo: 'miembro@aloe.ulima.edu.pe',
+          codigo_alumno: 'TEST002',
+        }),
+        201
+      ).user;
+      expect(
+        await stranger('/api/auth/register/student', 'POST', {
+          ...studentData,
+          correo: 'ajeno@aloe.ulima.edu.pe',
+          codigo_alumno: 'TEST003',
+        }),
+        201
+      );
+      advisorUser = expect(
+        await advisor('/api/auth/register/advisor', 'POST', advisorData),
+        201
+      ).user;
+      expect(
+        await otherAdvisor('/api/auth/register/advisor', 'POST', {
+          ...advisorData,
+          correo: 'otro.asesor@ulima.edu.pe',
+        }),
+        201
+      );
+    });
 
-test('Trabajo: concluido permanece accesible y no puede editarse', () => {
-  const f = fixture().as(2)
-  f.data.projectMembers.push({ id: 99, final_project_id: 4, student_id: 3, responsible: false })
-  assert.equal(f.projects().canAccessProject(4), true)
-  assert.equal(f.projects().canManageProject(4), false)
-  assert.ok(f.projects().getStudentProjects(3).some(item => item.id === 2))
-  assert.equal(f.projects().canAccessProject(8), false)
-})
+    await t.test('Perfil académico se guarda en BD y servidor valida ciclo', async () => {
+      expect(
+        await student('/api/auth/me', 'PUT', {
+          nombres: 'Alumno',
+          apellidos: 'Prueba',
+          carrera: 'Ingeniería Industrial',
+          ciclo: '10',
+        }),
+        200
+      );
+      assert.equal(expect(await student('/api/auth/me'), 200).student.ciclo, '10');
+      expect(
+        await student('/api/auth/me', 'PUT', {
+          nombres: 'Alumno',
+          apellidos: 'Prueba',
+          ciclo: '99',
+        }),
+        400
+      );
+    });
 
-test('Equipo: solo responsable, integrante existente y responsable protegido', () => {
-  const f = fixture().as(1)
-  assert.equal(f.projects().removeProjectMember(1, 1).ok, false)
-  assert.equal(f.projects().setResponsible(1, 999).ok, false)
-  assert.equal(f.projects().addProjectMember(1, 999).ok, false)
-  f.as(2)
-  assert.equal(f.projects().removeProjectMember(1, 1).ok, false)
-})
+    await t.test('Proyecto, equipo y responsable se guardan correctamente', async () => {
+      project = expect(
+        await student('/api/projects', 'POST', {
+          titulo: 'Sistema de seguimiento de proyectos académicos de prueba',
+          linea_investigacion: 'Ingeniería de software',
+          resumen: 'Resumen de prueba.',
+          objetivos: 'Comprobar la integración completa.',
+          palabras_clave: ['integración', 'pruebas'],
+        }),
+        201
+      );
+      expect(
+        await student(`/api/projects/${project.id}/members`, 'POST', {
+          codigo_alumno: 'TEST002',
+        }),
+        201
+      );
+      expect(await stranger(`/api/projects/${project.id}`), 403);
+      expect(
+        await stranger(`/api/projects/${project.id}`, 'PUT', {
+          titulo: 'Modificación ajena que debe ser rechazada',
+        }),
+        403
+      );
+      expect(
+        await member(`/api/projects/${project.id}`, 'PUT', {
+          titulo: 'Modificación sin ser responsable del equipo',
+        }),
+        403
+      );
+      expect(
+        await student(
+          `/api/projects/${project.id}/responsible/${memberUser.id}`,
+          'PATCH',
+          {}
+        ),
+        200
+      );
+      expect(
+        await member(
+          `/api/projects/${project.id}/responsible/${studentUser.id}`,
+          'PATCH',
+          {}
+        ),
+        200
+      );
+      expect(
+        await member('/api/projects', 'POST', {
+          titulo: 'Otro trabajo vigente que debería ser rechazado',
+          linea_investigacion: 'Ingeniería de software',
+          resumen: 'Resumen',
+          objetivos: 'Objetivos',
+          palabras_clave: ['prueba'],
+        }),
+        409
+      );
+    });
 
-test('Concluir: motivo requerido, historial conservado y cupo liberado', () => {
-  const f = fixture().as(2)
-  assert.equal(f.projects().changeProjectStatus(2, 'Concluido', '').ok, false)
-  assert.equal(f.projects().changeProjectStatus(2, 'Concluido', 'Trabajo terminado').ok, true)
-  assert.equal(f.projects().canAccessProject(2), true)
-  assert.equal(f.projects().canManageProject(2), false)
-  assert.ok(f.data.advisorships.find(item => item.final_project_id === 2).end_date)
-})
+    await t.test('Asesor: ficha real, líneas y cupo', async () => {
+      const profile = expect(
+        await advisor('/api/advisors/me', 'PUT', {
+          experiencia: 'Experiencia de investigación y desarrollo de software.',
+          cupo_maximo: 1,
+          lineas: ['Ingeniería de software'],
+          grado_academico: 'Magíster',
+          departamento: 'Ingeniería de Sistemas',
+        }),
+        200
+      );
+      assert.equal(profile.cupos_disponibles, 1);
+      assert.deepEqual(profile.lineas, ['Ingeniería de software']);
+      assert.equal(
+        expect(await advisor('/api/auth/me'), 200).advisor.grado_academico,
+        'Magíster'
+      );
+    });
 
-test('Solicitud: línea incompatible y responsable ajeno bloqueados', () => {
-  const f = fixture().as(1)
-  assert.equal(f.advisors().createAdvisorRequest(1, 3, 'Sustento de asesoría suficientemente largo para probar.').type, 'line-mismatch')
-  f.as(2)
-  assert.equal(f.advisors().createAdvisorRequest(1, 2, 'Sustento de asesoría suficientemente largo para probar.').type, 'forbidden')
-})
+    await t.test('Solicitud única, responsable y compatibilidad de línea', async () => {
+      expect(
+        await member('/api/advisory-requests', 'POST', {
+          project_id: project.id,
+          advisor_id: advisorUser.id,
+          mensaje_sustento: 'Solicitamos asesoría para esta prueba de integración.',
+        }),
+        403
+      );
+      advisoryRequest = expect(
+        await student('/api/advisory-requests', 'POST', {
+          project_id: project.id,
+          advisor_id: advisorUser.id,
+          mensaje_sustento: 'Solicitamos asesoría para esta prueba de integración.',
+        }),
+        201
+      );
+      expect(
+        await student('/api/advisory-requests', 'POST', {
+          project_id: project.id,
+          advisor_id: advisorUser.id,
+          mensaje_sustento: 'Una segunda solicitud que debe ser rechazada.',
+        }),
+        409
+      );
+      expect(
+        await otherAdvisor(
+          `/api/advisory-requests/${advisoryRequest.id}/respond`,
+          'PATCH',
+          { accion: 'aceptar' }
+        ),
+        403
+      );
+    });
 
-test('Solicitud: solo una pendiente por trabajo', () => {
-  const f = fixture().as(1)
-  assert.equal(f.advisors().createAdvisorRequest(1, 2, 'Sustento de asesoría suficientemente largo para probar.').ok, true)
-  assert.equal(f.advisors().createAdvisorRequest(1, 4, 'Sustento de asesoría suficientemente largo para probar.').type, 'active-request')
-})
+    await t.test('Aceptar asigna trabajo, cambia estado y ocupa cupo', async () => {
+      expect(
+        await advisor(`/api/advisory-requests/${advisoryRequest.id}/respond`, 'PATCH', {
+          accion: 'aceptar',
+        }),
+        200
+      );
+      assert.ok(
+        expect(await advisor('/api/projects'), 200).some((item) => item.id === project.id)
+      );
+      assert.equal(
+        expect(await student(`/api/projects/${project.id}`), 200).estado,
+        'en_desarrollo'
+      );
+      assert.equal(
+        expect(await student(`/api/advisors/${advisorUser.id}`), 200).cupos_disponibles,
+        0
+      );
+    });
 
-test('Aceptar: rechazada, asesor ajeno y cupo agotado bloqueados', () => {
-  const f = fixture().as(4)
-  f.data.advisorRequests[0].status = 'Rechazada'
-  assert.equal(f.advisors().acceptAdvisorRequest(1).type, 'invalid-status')
-  f.as(5)
-  assert.equal(f.advisors().acceptAdvisorRequest(2).type, 'forbidden')
-  f.as(4)
-  f.data.advisors[0].max_capacity = 3
-  assert.equal(f.advisors().acceptAdvisorRequest(2).type, 'no-capacity')
-})
+    await t.test('Plan atómico suma 100 y rechaza autores ajenos', async () => {
+      const body = {
+        items: [
+          {
+            nombre: 'Informe de prueba',
+            descripcion: 'Documento principal',
+            fecha_limite: '2099-12-01',
+            peso: 100,
+            es_obligatorio: true,
+          },
+        ],
+      };
+      expect(
+        await stranger(`/api/projects/${project.id}/deliverables/plan`, 'POST', body),
+        403
+      );
+      expect(
+        await otherAdvisor(`/api/projects/${project.id}/deliverables/plan`, 'POST', body),
+        403
+      );
+      expect(
+        await advisor(`/api/projects/${project.id}/deliverables/plan`, 'POST', {
+          items: [{ ...body.items[0], peso: 50 }],
+        }),
+        400
+      );
+      const plan = expect(
+        await advisor(`/api/projects/${project.id}/deliverables/plan`, 'POST', body),
+        201
+      );
+      deliverable = plan[0];
+      assert.equal(deliverable.peso, 100);
+      expect(
+        await advisor(`/api/projects/${project.id}/deliverables/plan`, 'POST', body),
+        409
+      );
+    });
 
-test('Plan: acceso del asesor ajeno denegado y orden por fecha', () => {
-  const f = fixture().as(5)
-  assert.equal(f.deliverables().createPlanFromTemplate(1, 2).ok, false)
-  assert.equal(f.deliverables().saveDeliverable(2, { name: 'Hito', due_date: '2026-11-01', weight: 20 }, 1).ok, false)
-  f.data.deliverables[0].due_date = '2026-12-01'
-  const dates = f.deliverables().getDeliverablesByProject(2).map(item => item.due_date)
-  assert.equal(dates.join(','), [...dates].sort().join(','))
-})
+    await t.test('Avance v1: validar URL y autor; esperar revisión', async () => {
+      const body = {
+        enlace_documento: 'https://example.org/avance-v1',
+        descripcion: 'Descripción suficientemente completa del primer avance.',
+      };
+      expect(
+        await stranger(`/api/deliverables/${deliverable.id}/submissions`, 'POST', body),
+        403
+      );
+      expect(
+        await student(`/api/deliverables/${deliverable.id}/submissions`, 'POST', {
+          ...body,
+          enlace_documento: 'javascript:alert(1)',
+        }),
+        400
+      );
+      advance = expect(
+        await student(`/api/deliverables/${deliverable.id}/submissions`, 'POST', body),
+        201
+      );
+      assert.equal(advance.version, 1);
+      expect(
+        await student(`/api/deliverables/${deliverable.id}/submissions`, 'POST', body),
+        409
+      );
+      assert.ok(
+        expect(await advisor('/api/reviews/pending'), 200).some(
+          (item) => item.id === advance.id
+        )
+      );
+      expect(await stranger(`/api/submissions/${advance.id}/comments`), 403);
+    });
 
-test('Entregable: peso no numérico, fecha inválida y plan ajeno', () => {
-  const f = fixture().as(4)
-  assert.equal(f.deliverables().saveDeliverable(2, { name: 'Hito', due_date: '2026-11-01', weight: 'abc' }, 4).ok, false)
-  assert.equal(f.deliverables().saveDeliverable(2, { name: 'Hito', due_date: '2026-02-30', weight: 20 }, 4).ok, false)
-  assert.equal(f.deliverables().saveDeliverable(2, { name: 'Hito', due_date: '2026-11-01', weight: 20 }, 8).ok, false)
-})
+    await t.test('Comentarios y observación quedan en historial', async () => {
+      expect(
+        await advisor(`/api/submissions/${advance.id}/comments`, 'POST', {
+          contenido: 'Revisar las referencias bibliográficas.',
+        }),
+        201
+      );
+      expect(
+        await student(`/api/submissions/${advance.id}/comments`, 'POST', {
+          contenido: 'Corregiré las referencias en la siguiente versión.',
+        }),
+        201
+      );
+      expect(
+        await otherAdvisor(`/api/submissions/${advance.id}/review`, 'PATCH', {
+          desenlace: 'aprobado',
+          comentario: 'Aprobación ajena que debe ser rechazada.',
+        }),
+        403
+      );
+      expect(
+        await advisor(`/api/submissions/${advance.id}/review`, 'PATCH', {
+          desenlace: 'observado',
+          comentario: 'Completar las referencias antes de aprobar.',
+        }),
+        200
+      );
+      const comments = expect(
+        await student(`/api/submissions/${advance.id}/comments`),
+        200
+      );
+      assert.equal(comments.length, 3);
+      assert.ok(comments.every((item) => item.author && item.contenido));
+    });
 
-test('Entregable aprobado o con avances no puede eliminarse', () => {
-  const f = fixture().as(4)
-  assert.equal(f.deliverables().deleteDeliverable(1).type, 'approved')
-  assert.equal(f.deliverables().deleteDeliverable(4).type, 'has-advances')
-})
+    await t.test('Versión v2 aprobada conserva v1 y lleva avance al 100%', async () => {
+      const next = expect(
+        await member(`/api/deliverables/${deliverable.id}/submissions`, 'POST', {
+          enlace_documento: 'https://example.org/avance-v2',
+          descripcion: 'Nueva versión con todas las referencias corregidas.',
+        }),
+        201
+      );
+      assert.equal(next.version, 2);
+      expect(
+        await advisor(`/api/submissions/${next.id}/review`, 'PATCH', {
+          desenlace: 'aprobado',
+          comentario: 'El avance cumple los criterios solicitados.',
+        }),
+        200
+      );
+      const items = expect(
+        await student(`/api/projects/${project.id}/deliverables`),
+        200
+      );
+      assert.equal(items[0].submissions.length, 2);
+      assert.equal(
+        items
+          .filter((item) => item.estado === 'aprobado')
+          .reduce((sum, item) => sum + item.peso, 0),
+        100
+      );
+      expect(await advisor(`/api/deliverables/${deliverable.id}`, 'DELETE'), 409);
+    });
 
-test('Avance: enlace inválido, pesos incompletos y nueva versión pendiente', () => {
-  const f = fixture().as(2)
-  assert.equal(f.deliverables().submitAdvance(5, 'https://', 'Descripción suficientemente larga.').ok, false)
-  assert.equal(f.deliverables().submitAdvance(4, 'https://example.com/v3', 'Descripción suficientemente larga.').ok, false)
-  f.data.deliverables.find(item => item.id === 5).weight = 15
-  assert.equal(f.deliverables().submitAdvance(5, 'https://example.com/v1', 'Descripción suficientemente larga.').ok, false)
-})
+    await t.test('Terminar asesoría persiste y libera cupo', async () => {
+      expect(
+        await advisor(`/api/advisory-requests/${advisoryRequest.id}/finish`, 'PATCH', {
+          motivo: 'Cambio de disponibilidad por motivos académicos.',
+        }),
+        200
+      );
+      const updated = expect(await student(`/api/projects/${project.id}`), 200);
+      assert.equal(updated.advisor_id, null);
+      assert.equal(updated.estado, 'propuesta');
+      assert.equal(
+        expect(await student(`/api/advisors/${advisorUser.id}`), 200).cupos_disponibles,
+        1
+      );
+      assert.equal(
+        expect(await advisor('/api/advisory-requests'), 200).find(
+          (item) => item.id === advisoryRequest.id
+        ).estado,
+        'terminada'
+      );
+    });
 
-test('Revisión: solo asesor activo, comentario obligatorio y resultado válido', () => {
-  const f = fixture().as(2)
-  assert.equal(f.reviews().reviewAdvance(5, 'Aprobado', '').ok, false)
-  f.as(5)
-  assert.equal(f.reviews().canAccessAdvance(5), false)
-  f.as(4)
-  assert.equal(f.reviews().reviewAdvance(5, 'Observado', '').type, 'comment-required')
-  assert.equal(f.reviews().reviewAdvance(5, 'Inventado', '').ok, false)
-  assert.equal(f.reviews().reviewAdvance(5, 'Aprobado', 'Buen trabajo.').ok, true)
-  assert.equal(f.deliverables().getProjectProgress(2), 75)
-  assert.equal(f.reviews().reviewAdvance(5, 'Aprobado', '').ok, false)
-})
+    await t.test('Cerrar trabajo requiere motivo y mantiene consulta', async () => {
+      expect(
+        await student(`/api/projects/${project.id}/status`, 'PATCH', {
+          estado: 'desistido',
+          motivo: 'Decisión del equipo de cerrar este proyecto de prueba.',
+        }),
+        200
+      );
+      assert.equal(
+        expect(await student(`/api/projects/${project.id}`), 200).estado,
+        'desistido'
+      );
+      expect(
+        await student(`/api/projects/${project.id}`, 'PUT', {
+          titulo: 'Este cambio no debe guardarse por trabajo cerrado',
+        }),
+        409
+      );
+    });
 
-test('Comentarios: acceso propio y cierre del trabajo en modo lectura', () => {
-  const f = fixture().as(1)
-  assert.equal(f.reviews().addAdvanceComment(5, 'Comentario ajeno').ok, false)
-  f.as(2)
-  assert.equal(f.reviews().addAdvanceComment(5, 'Respuesta del estudiante').ok, true)
-  f.projects().changeProjectStatus(2, 'Concluido', 'Finalizado')
-  assert.equal(f.reviews().canAccessAdvance(5), true)
-  assert.equal(f.reviews().addAdvanceComment(5, 'Nueva respuesta').ok, false)
-})
+    await t.test('Recuperación cambia contraseña y el enlace es de un uso', async () => {
+      const result = expect(
+        await stranger('/api/auth/recovery/request', 'POST', {
+          correo: studentData.correo,
+        }),
+        200
+      );
+      const token = new URL(result.resetUrl, app.base).searchParams.get('token');
+      expect(
+        await stranger('/api/auth/recovery/reset', 'POST', {
+          token,
+          newPassword: 'Nueva123*',
+        }),
+        200
+      );
+      expect(
+        await stranger('/api/auth/recovery/reset', 'POST', {
+          token,
+          newPassword: 'Otra123*',
+        }),
+        400
+      );
+      expect(
+        await student('/api/auth/login', 'POST', {
+          correo: studentData.correo,
+          password: studentData.password,
+        }),
+        401
+      );
+      expect(
+        await student('/api/auth/login', 'POST', {
+          correo: studentData.correo,
+          password: 'Nueva123*',
+          remember: true,
+        }),
+        200
+      );
+    });
 
-test('Días de vencimiento: ayer, hoy y mañana sin redondeo de horas', () => {
-  const now = new Date(2026, 9, 14, 15, 30)
-  assert.equal(validation.daysUntil('2026-10-13', now), -1)
-  assert.equal(validation.daysUntil('2026-10-14', now), 0)
-  assert.equal(validation.daysUntil('2026-10-15', now), 1)
-})
+    await t.test('Invitación vinculada a correo crea cuenta real', async () => {
+      const hash = await bcrypt.hash('Coord123*', 10);
+      await app.client.query(
+        "INSERT INTO users(nombres,apellidos,correo,password_hash,rol) VALUES ('Coordinador','Prueba','coord.prueba@ulima.edu.pe',$1,'coordinador')",
+        [hash]
+      );
+      expect(
+        await coordinator('/api/auth/login', 'POST', {
+          correo: 'coord.prueba@ulima.edu.pe',
+          password: 'Coord123*',
+        }),
+        200
+      );
+      const result = expect(
+        await coordinator('/api/auth/invitations', 'POST', {
+          correo: 'nuevo.coord@ulima.edu.pe',
+        }),
+        201
+      );
+      const token = new URL(result.invitationUrl, app.base).searchParams.get('token');
+      const body = {
+        token,
+        nombres: 'Nuevo',
+        apellidos: 'Coordinador',
+        correo: 'otro@ulima.edu.pe',
+        password: 'Coord123*',
+      };
+      expect(await stranger('/api/auth/register/coordinator', 'POST', body), 400);
+      expect(
+        await stranger('/api/auth/register/coordinator', 'POST', {
+          ...body,
+          correo: 'nuevo.coord@ulima.edu.pe',
+        }),
+        201
+      );
+      expect(await stranger('/api/auth/logout', 'POST'), 200);
+      expect(
+        await stranger('/api/auth/login', 'POST', {
+          correo: 'nuevo.coord@ulima.edu.pe',
+          password: 'Coord123*',
+        }),
+        200
+      );
+      expect(
+        await stranger('/api/auth/register/coordinator', 'POST', {
+          ...body,
+          correo: 'nuevo.coord@ulima.edu.pe',
+        }),
+        409
+      );
+    });
 
-test('Flujo integrado: solicitud → asesoría → plan → avance → observación → versión → aprobación', () => {
-  const f = fixture().as(1)
-  const request = f.advisors().createAdvisorRequest(1, 1, 'Solicito asesoría por la compatibilidad con la línea de investigación.').request
-  assert.ok(request)
-  f.as(4)
-  assert.equal(f.advisors().acceptAdvisorRequest(request.id).ok, true)
-  assert.equal(f.data.finalProjects.find(item => item.id === 1).status, 'En desarrollo')
-  assert.equal(f.deliverables().createPlanFromTemplate(1, 1).ok, true)
-  const deliverable = f.deliverables().getDeliverablesByProject(1)[0]
-  f.as(1)
-  const advance = f.deliverables().submitAdvance(deliverable.id, 'https://example.com/v1', 'Primer avance con una descripción del contenido presentado.').advance
-  assert.ok(advance)
-  f.as(4)
-  assert.equal(f.reviews().addAdvanceComment(advance.id, 'Revisar el planteamiento.').ok, true)
-  assert.equal(f.reviews().reviewAdvance(advance.id, 'Observado', 'Corrige la formulación del objetivo.').ok, true)
-  f.as(1)
-  assert.equal(f.reviews().addAdvanceComment(advance.id, 'He incorporado las correcciones.').ok, true)
-  const next = f.deliverables().submitAdvance(deliverable.id, 'https://example.com/v2', 'Segunda versión que incorpora las correcciones del asesor.').advance
-  assert.equal(next.version_number, 2)
-  f.as(4)
-  assert.equal(f.reviews().reviewAdvance(next.id, 'Aprobado', '').ok, true)
-  assert.equal(f.deliverables().getProjectProgress(1), deliverable.weight)
-})
+    await t.test('Bloqueo y cierre de sesión se comprueban en servidor', async () => {
+      await app.client.query("UPDATE users SET estado='bloqueado' WHERE id=$1", [
+        advisorUser.id,
+      ]);
+      expect(await advisor('/api/auth/me'), 403);
+      expect(await student('/api/auth/logout', 'POST'), 200);
+      expect(await student('/api/projects'), 401);
+    });
+    await t.test(
+      'La aceptación simultánea respeta el último cupo disponible',
+      async () => {
+        const supervisor = app.browserClient();
+        const registered = expect(
+          await supervisor('/api/auth/register/advisor', 'POST', {
+            ...advisorData,
+            correo: 'cupo.concurrente@ulima.edu.pe',
+          }),
+          201
+        ).user;
+        expect(
+          await supervisor('/api/advisors/me', 'PUT', {
+            experiencia: 'Experiencia de investigación en desarrollo de sistemas.',
+            cupo_maximo: 1,
+            lineas: ['Ingeniería de software'],
+          }),
+          200
+        );
+        const requests = [];
+        for (const number of [1, 2]) {
+          const racer = app.browserClient();
+          expect(
+            await racer('/api/auth/register/student', 'POST', {
+              ...studentData,
+              correo: `concurrente${number}@aloe.ulima.edu.pe`,
+              codigo_alumno: `RACE${number}`,
+            }),
+            201
+          );
+          const work = expect(
+            await racer('/api/projects', 'POST', {
+              titulo: `Proyecto concurrente de prueba número ${number}`,
+              linea_investigacion: 'Ingeniería de software',
+              resumen: 'Resumen de prueba.',
+              objetivos: 'Validar el cupo del asesor.',
+              palabras_clave: ['concurrencia'],
+            }),
+            201
+          );
+          requests.push(
+            expect(
+              await racer('/api/advisory-requests', 'POST', {
+                project_id: work.id,
+                advisor_id: registered.id,
+                mensaje_sustento: 'Solicitamos su asesoría para la prueba concurrente.',
+              }),
+              201
+            )
+          );
+        }
+        const responses = await Promise.all(
+          requests.map((request) =>
+            supervisor(`/api/advisory-requests/${request.id}/respond`, 'PATCH', {
+              accion: 'aceptar',
+            })
+          )
+        );
+        assert.equal(responses.filter((response) => response.status === 200).length, 1);
+        assert.equal(responses.filter((response) => response.status === 409).length, 1);
+        assert.equal(expect(await supervisor('/api/projects'), 200).length, 1);
+      }
+    );
+
+    await t.test(
+      'Las cuentas de demostración de la semilla pueden iniciar sesión',
+      async () => {
+        const demo = app.browserClient();
+        for (const correo of [
+          'rquispe@aloe.ulima.edu.pe',
+          'jtapia@aloe.ulima.edu.pe',
+          'mquispe@ulima.edu.pe',
+          'cvelasquez@ulima.edu.pe',
+        ]) {
+          expect(
+            await demo('/api/auth/login', 'POST', { correo, password: 'Ulima2026' }),
+            200
+          );
+        }
+      }
+    );
+  }
+);
