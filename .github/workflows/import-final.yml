@@ -1,0 +1,55 @@
+name: Importar proyecto final
+
+on:
+  push:
+    branches:
+      - upload-final-temp
+    paths:
+      - .github/workflows/import-final.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout temporal
+        uses: actions/checkout@v4
+        with:
+          ref: upload-final-temp
+          fetch-depth: 0
+
+      - name: Descargar proyecto final limpio
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://filebin.net/gonzalo-progra-final-20261129-a7f3c9/proyecto-final-clean.tar.gz" \
+            -o /tmp/project.tar.gz
+          mkdir -p /tmp/project-final
+          tar -xzf /tmp/project.tar.gz -C /tmp/project-final
+
+      - name: Reemplazar primera entrega por proyecto final
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B final-project origin/main
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a /tmp/project-final/. .
+          git add -A
+          git config user.name "gonzalosolorzanoormeno-wq"
+          git config user.email "315571557+gonzalosolorzanoormeno-wq@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "No hay cambios para confirmar."
+            exit 0
+          fi
+          git commit -m "Proyecto final: backend, Supabase y despliegue"
+          git push origin HEAD:main
+
+      - name: Eliminar rama temporal
+        if: success()
+        shell: bash
+        run: |
+          git push origin --delete upload-final-temp || true
